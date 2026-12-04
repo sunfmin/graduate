@@ -1,0 +1,10 @@
+{
+  "tree": "befcf9b5ff60b967c7d87a059517be0759590799+d1fba762150c532c",
+  "lines": 255,
+  "serves": "graduate#3",
+  "considered": "init.rs's config reader (extended in place, not copied); a catalog file read at run time (rejected: compiled-in data needs no parser and has no toml crate in the lock); the issue's 27 listed entries are data the change exists to add",
+  "reviewer": "codex:01a2400c-4a90-7791-bc65-8a8108ecd440:default",
+  "author": "claude-code:a49a88f8-f2d4-5893-99ac-23a6d872ba37:opus",
+  "cut": "In crates/graduate-core/src/catalog.rs, group the v1 declarations by domain and use one macro to supply the enum variant and build each full ID from the domain prefix and short name, removing 29 repeated domain arguments while preserving every entry and its order. In crates/graduate-core/src/lib.rs and crates/graduate-service/src/lib.rs, construct Answer::Catalog directly in the request arm and delete its sole-caller constructor. In crates/graduate/tests/binary.rs, compare the CLI version and entries with the catalog constants serialized through serde_json, replacing the hard-coded version, minimum count and per-entry loop.",
+  "answer": "Made all three cuts: a catalog! macro writes each id from its domain's prefix and the entry's name; Answer::catalog() deleted, the service builds Answer::Catalog; the binary test compares the answer with ENTRIES and VERSION serialized. Most of what remains is the 29 entries' text."
+}

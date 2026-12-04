@@ -9,6 +9,7 @@ extern crate flux_core;
 
 use serde::{Deserialize, Serialize};
 
+pub mod catalog;
 pub mod init;
 
 /// The binary's name, as its messages write it.
@@ -26,12 +27,19 @@ pub struct Model;
 #[topic(name = "formats")]
 pub struct Formats;
 
+#[doc = include_str!("help/catalog.md")]
+#[derive(agent_help::Topic)]
+#[topic(name = "catalog")]
+pub struct Catalog;
+
 /// A command, as data: what the binary parsed, and the body of its HTTP call.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "command", rename_all = "snake_case")]
 pub enum Request {
     /// `graduate doctor`.
     Doctor,
+    /// `graduate catalog`.
+    Catalog,
     /// `graduate init`: the demo to pin, the product's directory, and
     /// whether only to say what it would do.
     Init {
@@ -55,6 +63,11 @@ pub enum Answer {
         wrote: Vec<String>,
         fetched: bool,
         demo: InitDemo,
+    },
+    /// `catalog`'s answer: the version graduate ships, and every entry.
+    Catalog {
+        version: u32,
+        entries: Vec<catalog::Entry>,
     },
     /// A refused command: what went wrong, every fault at once.
     Refused { error: String, faults: Vec<Fault> },

@@ -244,3 +244,10 @@ fn init_dry_run_answers_what_it_would_and_writes_nothing() {
     );
     assert_eq!(files(&product), Vec::new());
 }
+
+#[test]
+fn catalog_lists_the_catalog_it_was_built_with_and_exits_0() {
+    use graduate_core::catalog::{ENTRIES, VERSION};
+    let expected = serde_json::json!({ "version": VERSION, "entries": ENTRIES });
+    assert_eq!(run(binary(&["catalog"])), (expected, 0));
+}
