@@ -64,7 +64,9 @@ enum Command {
     Catalog,
     /// Pins the demo in the product's repository, writes graduate's files where they are absent, and checks the demo out.
     ///
-    /// Run it once, in the product's repository, before an agent writes the inventory. It reads `--dir` and clones `--demo`'s URL with `git`; it writes `{const:CONFIG}` and the empty `{const:INVENTORY}`, `{const:PARITY}` and `{const:IGNORE}` ([the files](help:formats)), adds `.work/` to `.gitignore`, and checks the demo out at its commit under `{const:CHECKOUTS}/<commit>/`, where nothing commits it. It writes only what is absent, so run again it changes nothing; it never rewrites a file that exists.
+    /// Run it once with `--demo`, in the product's repository, before an agent writes the inventory. It reads `--dir` and clones `--demo`'s URL with `git`; it writes `{const:CONFIG}` and the empty `{const:INVENTORY}`, `{const:PARITY}` and `{const:IGNORE}` ([the files](help:formats)), adds `.work/` to `.gitignore`, and checks the demo out at its commit under `{const:CHECKOUTS}/<commit>/`, where nothing commits it. It writes only what is absent, so run again it changes nothing; it never rewrites a file that exists.
+    ///
+    /// Run without `--demo`, it reads the demo `{const:CONFIG}` pins and only checks it out where it is not at its commit, writing no file; with no `{const:CONFIG}` it is refused (`not_initialised`). A gate, or a fresh clone of the product, needs only `graduate init && graduate inventory check`.
     ///
     /// ## What it answers
     ///
@@ -86,9 +88,9 @@ enum Command {
     /// - `--dry-run` decides from the files alone: it neither clones nor checks that the commit exists.
     #[command(next_help_heading = "Run by the agent", verbatim_doc_comment)]
     Init {
-        /// The demo, as `<git-url>@<commit>`: any URL `git clone` takes, and the commit in full.
+        /// The demo, as `<git-url>@<commit>`: any URL `git clone` takes, and the commit in full. Without it, the demo `{const:CONFIG}` pins.
         #[arg(long, verbatim_doc_comment)]
-        demo: String,
+        demo: Option<String>,
         /// The product's repository.
         #[arg(long, default_value = ".", verbatim_doc_comment)]
         dir: String,
@@ -375,14 +377,16 @@ fn run(args: impl IntoIterator<Item = OsString>) -> Printed {
         }
         Command::Doctor => Request::Doctor,
         Command::Catalog => Request::Catalog,
-        Command::Init { demo, dir, dry_run } => match init::Demo::parse(&demo) {
-            Ok(demo) => Request::Init {
-                demo,
-                dir,
-                dry_run: dry_run.dry_run,
-            },
-            Err(fault) => return Printed::Answer(Answer::refused(vec![fault])),
-        },
+        Command::Init { demo, dir, dry_run } => {
+            match demo.as_deref().map(init::Demo::parse).transpose() {
+                Ok(demo) => Request::Init {
+                    demo,
+                    dir,
+                    dry_run: dry_run.dry_run,
+                },
+                Err(fault) => return Printed::Answer(Answer::refused(vec![fault])),
+            }
+        }
         Command::Inventory(InventoryCommand::Check { dir }) => Request::InventoryCheck { dir },
         Command::Parity { dir } => Request::Parity { dir },
         Command::Coverage { dir } => Request::Coverage { dir },

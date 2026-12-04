@@ -390,6 +390,31 @@ pub fn plan(demo: &Demo, seen: &Seen) -> Result<Plan, Fault> {
     Ok(Plan { writes, fetch })
 }
 
+/// The demo `graduate.toml` pins, for an `init` given no `--demo`: refused
+/// where the product has no `graduate.toml` yet, since nothing pins one.
+pub fn pinned(config: Option<&str>) -> Result<Demo, Fault> {
+    match config {
+        Some(text) => Ok(Config::read(text)?.demo),
+        None => Err(Fault {
+            code: Refusal::NotInitialised,
+            message: format!("{CONFIG} does not exist, so no demo is pinned"),
+            fix: format!(
+                "run `graduate init --demo <git-url>@<commit>` once, the commit in full, to write {CONFIG}; after that `graduate init` alone checks the demo out"
+            ),
+        }),
+    }
+}
+
+/// Decides `init` with no `--demo`, on a product whose `graduate.toml`
+/// pins `demo`: no file written, the demo fetched only where `checkout_at`
+/// is not its commit.
+pub fn fetch_only(demo: &Demo, checkout_at: Option<&str>) -> Plan {
+    Plan {
+        writes: Vec::new(),
+        fetch: checkout_at != Some(demo.commit()),
+    }
+}
+
 /// `.gitignore` with `.work/` added, or `None` where it ignores `.work`
 /// already, by any of the lines that do.
 fn gitignore(text: Option<&str>) -> Option<String> {
@@ -601,6 +626,34 @@ mod tests {
         };
         let fault = plan(&demo(), &seen).unwrap_err();
         assert_eq!(fault.code, Refusal::PinnedElsewhere);
+    }
+
+    #[test]
+    fn no_demo_takes_the_pin_or_is_refused_without_one() {
+        assert_eq!(pinned(Some(&demo().config())), Ok(demo()));
+        let fault = pinned(None).unwrap_err();
+        assert_eq!(fault.code, Refusal::NotInitialised);
+        assert!(
+            fault.fix.contains("--demo <git-url>@<commit>"),
+            "{}",
+            fault.fix
+        );
+    }
+
+    #[test]
+    fn fetch_only_writes_nothing_and_fetches_where_the_checkout_is_elsewhere() {
+        let at = |checkout_at| fetch_only(&demo(), checkout_at);
+        assert_eq!(
+            (at(None), at(Some(COMMIT)).changes(), at(Some("x")).fetch),
+            (
+                Plan {
+                    writes: Vec::new(),
+                    fetch: true
+                },
+                false,
+                true
+            )
+        );
     }
 
     #[test]

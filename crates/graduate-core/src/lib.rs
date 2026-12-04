@@ -53,10 +53,11 @@ pub enum Request {
     Doctor,
     /// `graduate catalog`.
     Catalog,
-    /// `graduate init`: the demo to pin, the product's directory, and
-    /// whether only to say what it would do.
+    /// `graduate init`: the demo to pin (none: the one `graduate.toml`
+    /// pins), the product's directory, and whether only to say what it
+    /// would do.
     Init {
-        demo: init::Demo,
+        demo: Option<init::Demo>,
         dir: String,
         dry_run: bool,
     },

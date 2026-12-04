@@ -211,6 +211,72 @@ fn init_run_again_changes_nothing() {
     assert_eq!(files(&product), before);
 }
 
+/// `graduate init` with no `--demo`, in `product`.
+fn init_pinned(product: &std::path::Path) -> Command {
+    let mut command = isolated(binary(&["init"]), product);
+    command.arg("--dir").arg(product);
+    command
+}
+
+#[test]
+fn init_without_a_demo_checks_the_pinned_demo_out_and_writes_no_file() {
+    let (demo, product, commit) = demo_and_product("pinned");
+    assert_eq!(run(init(&demo, &commit, &product)).1, 0);
+    std::fs::remove_dir_all(product.join(".work")).unwrap();
+    std::fs::remove_file(product.join("graduate/parity.yaml")).unwrap();
+    let before = files(&product);
+    let (answer, code) = run(init_pinned(&product));
+    assert_eq!(code, 0, "{answer}");
+    assert_eq!(
+        (
+            answer["changed"].clone(),
+            answer["wrote"].clone(),
+            answer["fetched"].clone(),
+            answer["demo"]["commit"].clone()
+        ),
+        (
+            serde_json::json!(true),
+            serde_json::json!([]),
+            serde_json::json!(true),
+            serde_json::json!(commit)
+        )
+    );
+    let head = git(
+        &product.join(format!(".work/demo/{commit}")),
+        &["rev-parse", "HEAD"],
+    );
+    assert_eq!(head, commit);
+    let after: Vec<_> = files(&product)
+        .into_iter()
+        .filter(|(path, _)| !path.starts_with(".work"))
+        .collect();
+    assert_eq!(after, before);
+    let (answer, code) = run(init_pinned(&product));
+    assert_eq!(
+        (answer["changed"].clone(), code),
+        (serde_json::json!(false), 0)
+    );
+}
+
+#[test]
+fn init_without_a_demo_or_a_pin_is_refused_with_its_fix() {
+    let (_, product, _) = demo_and_product("unpinned");
+    let (answer, code) = run(init_pinned(&product));
+    assert_eq!(
+        (answer["faults"][0]["code"].clone(), code),
+        (serde_json::json!("not_initialised"), 4),
+        "{answer}"
+    );
+    assert!(
+        answer["faults"][0]["fix"]
+            .as_str()
+            .unwrap()
+            .contains("--demo <git-url>@<commit>"),
+        "{answer}"
+    );
+    assert_eq!(files(&product), Vec::<(String, String)>::new());
+}
+
 #[test]
 fn init_of_a_commit_the_demo_lacks_is_refused_and_writes_nothing() {
     let (demo, product, _) = demo_and_product("nocommit");
