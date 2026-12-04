@@ -16,6 +16,7 @@ use graduate_core::{
 mod coverage;
 mod git;
 mod parity;
+mod report;
 
 /// Answers `request`: the one function every command runs through.
 pub fn handle(request: Request) -> Answer {
@@ -29,6 +30,8 @@ pub fn handle(request: Request) -> Answer {
         Request::InventoryCheck { dir } => check_inventory(Path::new(&dir)),
         Request::Parity { dir } => parity::check(Path::new(&dir)),
         Request::Coverage { dir } => coverage::check(Path::new(&dir)),
+        Request::Report { dir, out } => report::write(Path::new(&dir), out.as_deref()),
+        Request::Next { dir, all } => report::next(Path::new(&dir), all),
     };
     answered.unwrap_or_else(|fault| Answer::refused(vec![fault]))
 }
