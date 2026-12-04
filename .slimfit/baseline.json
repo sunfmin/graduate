@@ -1,36 +1,36 @@
 {
+  "suites": {
+    "rust": {
+      "prod_lines": 3549,
+      "test_lines": 1908,
+      "tests": 109,
+      "failures": 0,
+      "test_seconds": 0.024,
+      "covered_lines": 2205,
+      "uncovered_lines": 11
+    }
+  },
+  "loosened": [],
   "kept": [
     {
-      "hash": "f004a36fc4d3ed9f",
-      "reason": "Its one assertion (catalog's answer equals the ENTRIES and VERSION it was built with) maps to nothing in parity_with_a_server_command_that_fails_is_refused_and_exits_3, which only runs catalog to build its map; folding it into a parity test's setup would hide a catalog failure behind a parity one.",
       "suite": "rust",
-      "test": "graduate::binary::catalog_lists_the_catalog_it_was_built_with_and_exits_0"
+      "test": "graduate::binary::catalog_lists_the_catalog_it_was_built_with_and_exits_0",
+      "hash": "f004a36fc4d3ed9f",
+      "reason": "Its one assertion (catalog's answer equals the ENTRIES and VERSION it was built with) maps to nothing in parity_with_a_server_command_that_fails_is_refused_and_exits_3, which only runs catalog to build its map; folding it into a parity test's setup would hide a catalog failure behind a parity one."
     }
   ],
   "kept_levels": [
     {
-      "level": 105.0,
+      "suite": "rust",
       "metric": "uncovered_lines",
-      "reason": "The rise came with inventory check, catalog, parity, coverage and report. What stays uncovered (92 measured after this change's tests, from 105) is mostly the service's refusals of host failures (io_fault, git and clone failures, a demo not at its commit), which only the real host produces, plus the Clone impls Flux needs written out. Fast core tests now cover the refusal exit codes, report escaping and refused checks, and the parity map's empty or non-string-key refusals.",
-      "suite": "rust"
+      "level": 105.0,
+      "reason": "The rise came with inventory check, catalog, parity, coverage and report. What stays uncovered (92 measured after this change's tests, from 105) is mostly the service's refusals of host failures (io_fault, git and clone failures, a demo not at its commit), which only the real host produces, plus the Clone impls Flux needs written out. Fast core tests now cover the refusal exit codes, report escaping and refused checks, and the parity map's empty or non-string-key refusals."
     }
   ],
-  "loosened": [],
   "measured": {
     "rust": {
-      "test_seconds": 3.035,
-      "uncovered_lines": 105
-    }
-  },
-  "suites": {
-    "rust": {
-      "covered_lines": 2158,
-      "failures": 0,
-      "prod_lines": 3516,
-      "test_lines": 1716,
-      "test_seconds": 0.024,
-      "tests": 105,
-      "uncovered_lines": 11
+      "uncovered_lines": 78,
+      "test_seconds": 2.786
     }
   }
 }

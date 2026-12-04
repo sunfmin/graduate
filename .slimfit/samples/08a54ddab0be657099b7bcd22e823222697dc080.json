@@ -1,0 +1,29 @@
+{
+  "tip": "08a54ddab0be657099b7bcd22e823222697dc080",
+  "from": "7f2135919ed507341811824f04bcd762dbb86695",
+  "pool": 55,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/graduate-core/src/config.rs:135:38: replace match guard url.is_none() with true in Config::read",
+        "outcome": "survived"
+      },
+      {
+        "name": "crates/graduate-core/src/config.rs:139:45: replace match guard catalog.is_none() with false in Config::read",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-core/src/config.rs:162:13: delete match arm (Some(url), Some(commit)) in Config::read",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-core/src/config.rs:204:75: replace == with != in url_is_plain",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-core/src/config.rs:201:5: replace url_is_plain -> bool with true",
+        "outcome": "killed"
+      }
+    ]
+  }
+}

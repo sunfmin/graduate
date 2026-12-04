@@ -434,7 +434,8 @@ fn inventory_check_of_a_whole_inventory_exits_0_and_counts_lines_at_the_commit_e
 }
 
 #[test]
-fn inventory_check_of_a_product_not_initialised_is_refused_with_its_fix() {
+fn inventory_check_of_a_product_not_initialised_is_refused_with_its_fix_and_an_unreadable_config_is_an_io_fault()
+ {
     let (_, product, _) = demo_and_product("uninit");
     let (answer, code) = run(check(&product));
     assert_eq!(
@@ -447,6 +448,13 @@ fn inventory_check_of_a_product_not_initialised_is_refused_with_its_fix() {
             .as_str()
             .unwrap()
             .contains("graduate init"),
+        "{answer}"
+    );
+    std::fs::create_dir_all(product.join("graduate/graduate.toml")).unwrap();
+    let (answer, code) = run(check(&product));
+    assert_eq!(
+        (answer["faults"][0]["code"].clone(), code),
+        (serde_json::json!("io"), 5),
         "{answer}"
     );
 }

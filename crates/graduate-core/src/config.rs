@@ -384,11 +384,20 @@ mod tests {
     }
 
     #[test]
-    fn a_config_with_a_second_commit_is_refused_naming_its_line() {
-        let text = format!("{}commit = \"{}\"\n", demo().config(), "f".repeat(40));
-        let fault = Config::read(&text).unwrap_err();
-        assert_eq!(fault.code, Refusal::BadConfig);
-        assert!(fault.message.contains("line 5"), "{}", fault.message);
+    fn a_config_with_a_second_url_or_commit_is_refused_naming_its_line() {
+        for line in [
+            String::from("url = \"https://h/other\""),
+            format!("commit = \"{}\"", "f".repeat(40)),
+        ] {
+            let text = format!("{}{line}\n", demo().config());
+            let fault = Config::read(&text).unwrap_err();
+            assert_eq!(fault.code, Refusal::BadConfig, "{line}");
+            assert!(
+                fault.message.contains("line 5"),
+                "{line}: {}",
+                fault.message
+            );
+        }
     }
 
     #[test]
