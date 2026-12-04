@@ -1,0 +1,40 @@
+{
+  "tree": "d141ce1f055315e8913da7357918b9239ebbf4f8+5d0cd38b22469be8",
+  "picker": "codex:01a240bb-c794-7633-84df-c0a444d3f98b:default",
+  "author": "claude-code:8dbf136a-18ec-5e29-a04c-fcb34fc4b4eb:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/graduate-core/src/next.rs:138:32: replace == with != in unplaced",
+        "why": "The tests check unplaced task kinds and evidence counts, so swapped wording for catalog entries and other items could pass.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/graduate-core/src/next.rs:170:16: delete ! in declared",
+        "why": "The declared-task test counts evidence but never checks the files list, so omitting every ledger path could pass.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/graduate-core/src/parity.rs:517:24: replace match guard e.later.is_some() with true in Places::count",
+        "why": "The empty-to test checks the finding, so a present entry with no place could count as later without failing it.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/graduate-core/src/report.rs:99:9: delete field catalog_version from struct Report expression in report",
+        "why": "The report fixture configures catalog version 1, but no assertion checks that the report carries it through instead of defaulting to 0.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/graduate-core/src/report.rs:224:5: replace bar -> String with String::new()",
+        "why": "The page assertions can still pass if all three charts and their legends disappear.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 635
+}
