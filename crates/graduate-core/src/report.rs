@@ -8,8 +8,9 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Answer, catalog, coverage,
-    init::Demo,
+    Answer, catalog,
+    config::Demo,
+    coverage,
     inventory::{self, Inventory},
     parity::{self, Sides},
 };

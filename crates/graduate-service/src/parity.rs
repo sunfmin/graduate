@@ -11,7 +11,7 @@ use std::{
 
 use graduate_core::{
     Answer, Fault, Refusal,
-    init::{self, Config},
+    config::{self, Config},
     inventory::Inventory,
     parity::{self, Against, Issue, Parity, Seen, Surface},
 };
@@ -51,9 +51,9 @@ pub fn check(dir: &Path) -> Result<Answer, Fault> {
 /// product, looks for each `adr:`, and asks the tracker of each `later:`.
 pub(crate) fn read(dir: &Path) -> Result<Read, Fault> {
     product(dir)?;
-    let config = Config::read(&initialised(dir, init::CONFIG)?)?;
-    let inventory = Inventory::read(&initialised(dir, init::INVENTORY)?)?;
-    let parity = Parity::read(&initialised(dir, init::PARITY)?)?;
+    let config = Config::read(&initialised(dir, config::CONFIG)?)?;
+    let inventory = Inventory::read(&initialised(dir, config::INVENTORY)?)?;
+    let parity = Parity::read(&initialised(dir, config::PARITY)?)?;
     let surface = surface(dir, &config.surface)?;
     let (adrs, issues) = parity.to_read();
     let mut seen = Seen::default();
@@ -84,7 +84,7 @@ type Add = fn(&mut Surface, &str) -> Result<(), String>;
 /// The surface: the server's OpenAPI and the app's inventory, each from
 /// the command `[surface]` names where it names one, and the flows of the
 /// product's trot ledger.
-pub(crate) fn surface(dir: &Path, sources: &init::Sources) -> Result<Surface, Fault> {
+pub(crate) fn surface(dir: &Path, sources: &config::Sources) -> Result<Surface, Fault> {
     let mut surface = Surface::default();
     let commands: [(&str, &Option<String>, &str, Add); 2] = [
         ("server", &sources.server, "OpenAPI", Surface::add_openapi),
@@ -193,7 +193,7 @@ fn unreadable(key: &str, line: &str, why: &str) -> Fault {
         message: format!("[surface] {key} = \"{line}\": {why}"),
         fix: format!(
             "make `{line}` answer in the product's directory, or correct `{key}` under `[surface]` in {}",
-            init::CONFIG
+            config::CONFIG
         ),
     }
 }

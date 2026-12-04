@@ -11,7 +11,7 @@ use yaml_rust2::{Yaml, YamlLoader};
 
 use crate::{
     Answer, Fault, Refusal,
-    init::{IGNORE, INVENTORY},
+    config::{IGNORE, INVENTORY},
 };
 
 /// The directory of the product that holds its trot ledger: a `trot:`

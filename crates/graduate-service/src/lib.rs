@@ -9,7 +9,8 @@ use std::{
 
 use graduate_core::{
     Answer, Fault, Finding, Refusal, Request, catalog,
-    init::{self, Demo, Seen},
+    config::{self, Demo},
+    init::{self, Seen},
     inventory::{self, IgnoreList, Inventory},
 };
 
@@ -52,7 +53,7 @@ fn doctor() -> Vec<Finding> {
 /// takes the one `graduate.toml` pins and only fetches it.
 fn initialise(given: Option<Demo>, dir: &Path, dry_run: bool) -> Result<Answer, Fault> {
     product(dir)?;
-    let config = read(&dir.join(init::CONFIG))?;
+    let config = read(&dir.join(config::CONFIG))?;
     let (demo, plan) = match given {
         Some(demo) => {
             let seen = Seen {
@@ -88,15 +89,15 @@ fn initialise(given: Option<Demo>, dir: &Path, dry_run: bool) -> Result<Answer, 
 /// by lines, looks for each ledger file cited, and asks the pure crate.
 fn check_inventory(dir: &Path) -> Result<Answer, Fault> {
     product(dir)?;
-    let demo = init::Config::read(&initialised(dir, init::CONFIG)?)?.demo;
-    let inventory = Inventory::read(&initialised(dir, init::INVENTORY)?)?;
-    let ignore = IgnoreList::read(&initialised(dir, init::IGNORE)?)?;
+    let demo = config::Config::read(&initialised(dir, config::CONFIG)?)?.demo;
+    let inventory = Inventory::read(&initialised(dir, config::INVENTORY)?)?;
+    let ignore = IgnoreList::read(&initialised(dir, config::IGNORE)?)?;
     let checkout = dir.join(demo.checkout());
     if git::head(&checkout).as_deref() != Some(demo.commit()) {
         return Err(not_initialised(format!(
             "the demo is not checked out at {} under {}",
             demo.commit(),
-            dir.join(init::CHECKOUTS).display()
+            dir.join(config::CHECKOUTS).display()
         )));
     }
     let git_fault = |why: String| Fault {

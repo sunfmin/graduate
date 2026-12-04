@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 use yaml_rust2::{Yaml, YamlLoader};
 
-use crate::{Answer, Fault, Refusal, catalog, init::PARITY};
+use crate::{Answer, Fault, Refusal, catalog, config::PARITY};
 
 /// The directory of the product's trot ledger that holds its flows, one
 /// directory each: each is the surface item `flow/<directory>`.
