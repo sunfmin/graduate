@@ -46,7 +46,7 @@ pub struct Formats;
 pub struct Catalog;
 
 /// A command, as data: what the binary parsed, and the body of its HTTP call.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "command", rename_all = "snake_case")]
 pub enum Request {
     /// `graduate doctor`.

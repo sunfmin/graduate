@@ -40,7 +40,7 @@ pub const EMPTY: [(&str, &str); 3] = [
 
 /// A demo pinned to one commit: what `--demo <git-url>@<commit>` names and
 /// `graduate.toml` holds.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Demo {
     url: String,
     commit: Commit,
@@ -106,7 +106,7 @@ impl Demo {
 /// product has answered, where it says one (`graduate help catalog`), and
 /// the commands that answer its surface, and the paths whose change since a
 /// trot flow's check leaves it current (`graduate coverage --help`).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct Config {
     pub demo: Demo,
     pub catalog: Option<u32>,
@@ -255,16 +255,6 @@ impl Commit {
     /// The commit's hex digits.
     pub fn as_str(&self) -> &str {
         &self.text
-    }
-}
-
-impl Clone for Commit {
-    // Written out: Flux cannot check a derive on a struct with an invariant.
-    fn clone(&self) -> Commit {
-        Commit {
-            text: self.text.clone(),
-            len: self.len,
-        }
     }
 }
 
