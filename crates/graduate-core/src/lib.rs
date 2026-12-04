@@ -83,14 +83,6 @@ pub struct InitDemo {
 }
 
 impl Answer {
-    /// `catalog`'s answer: the catalog this graduate was built with.
-    pub fn catalog() -> Answer {
-        Answer::Catalog {
-            version: catalog::VERSION,
-            entries: catalog::ENTRIES.to_vec(),
-        }
-    }
-
     /// `init`'s answer to `plan` for `demo`.
     pub fn init(demo: &init::Demo, plan: &init::Plan, dry_run: bool) -> Answer {
         Answer::Init {

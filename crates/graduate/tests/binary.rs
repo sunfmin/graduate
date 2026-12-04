@@ -246,13 +246,8 @@ fn init_dry_run_answers_what_it_would_and_writes_nothing() {
 }
 
 #[test]
-fn catalog_lists_every_entry_with_how_it_is_done_and_exits_0() {
-    let (answer, code) = run(binary(&["catalog"]));
-    assert_eq!(code, 0);
-    assert_eq!(answer["version"], 1);
-    let entries = answer["entries"].as_array().unwrap();
-    assert!(entries.len() >= 27, "{answer}");
-    for entry in entries {
-        assert!(!entry["done"].as_str().unwrap().is_empty(), "{entry}");
-    }
+fn catalog_lists_the_catalog_it_was_built_with_and_exits_0() {
+    use graduate_core::catalog::{ENTRIES, VERSION};
+    let expected = serde_json::json!({ "version": VERSION, "entries": ENTRIES });
+    assert_eq!(run(binary(&["catalog"])), (expected, 0));
 }

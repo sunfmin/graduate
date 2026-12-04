@@ -8,7 +8,7 @@ use std::{
 };
 
 use graduate_core::{
-    Answer, Fault, Finding, Refusal, Request,
+    Answer, Fault, Finding, Refusal, Request, catalog,
     init::{self, Demo, Seen},
 };
 
@@ -18,7 +18,10 @@ mod git;
 pub fn handle(request: Request) -> Answer {
     match request {
         Request::Doctor => Answer::Doctor { findings: doctor() },
-        Request::Catalog => Answer::catalog(),
+        Request::Catalog => Answer::Catalog {
+            version: catalog::VERSION,
+            entries: catalog::ENTRIES.to_vec(),
+        },
         Request::Init { demo, dir, dry_run } => match initialise(&demo, Path::new(&dir), dry_run) {
             Ok(answer) => answer,
             Err(fault) => Answer::refused(vec![fault]),
