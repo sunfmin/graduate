@@ -1,0 +1,33 @@
+{
+  "tip": "c2c7bc17c28e6c8ca3d384a780374854222018f4",
+  "from": "1fe5712710daa32db10f8aadb147034adfabb32e",
+  "pool": 66,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/graduate-service/src/lib.rs:22:5: replace handle -> Answer with Default::default()",
+        "outcome": "unviable"
+      },
+      {
+        "name": "crates/graduate-core/src/coverage.rs:159:41: replace || with && in covered",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-core/src/coverage.rs:156:5: replace covered -> Vec<(&str, &[String])> with vec![(\"xyzzy\", Vec::leak(Vec::new()))]",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-core/src/parity.rs:169:5: replace entry -> Result<Entry, String> with Ok(Default::default())",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-core/src/init.rs:182:13: delete match arm (Some(url), Some(commit)) in Config::read",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-core/src/coverage.rs:248:65: replace > with < in flow_lacks",
+        "outcome": "killed"
+      }
+    ]
+  }
+}

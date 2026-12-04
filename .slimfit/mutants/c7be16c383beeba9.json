@@ -1,0 +1,16 @@
+{
+  "tree": "c2c7bc17c28e6c8ca3d384a780374854222018f4+c02c8155a89e8268",
+  "picker": "codex:01a24074-8fae-75d3-8da0-953063673a96:default",
+  "author": "claude-code:86d02182-511c-5082-badd-c212f1cf6d3c:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/graduate-core/src/init.rs:173:44: replace match guard inert.is_none() with true in Config::read",
+        "why": "The tests cover one valid inert list and several malformed lists, so they would miss a second valid assignment silently overwriting the first.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 378
+}
