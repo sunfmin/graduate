@@ -1,21 +1,28 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 3516,
-      "test_lines": 1716,
+      "prod_lines": 3548,
+      "test_lines": 1805,
       "tests": 105,
       "failures": 0,
       "test_seconds": 0.024,
-      "covered_lines": 2158,
+      "covered_lines": 2182,
       "uncovered_lines": 11
     }
   },
   "loosened": [],
-  "kept": [],
+  "kept": [
+    {
+      "suite": "rust",
+      "test": "graduate::binary::catalog_lists_the_catalog_it_was_built_with_and_exits_0",
+      "hash": "f004a36fc4d3ed9f",
+      "reason": "Its one assertion (catalog's answer equals the ENTRIES and VERSION it was built with) maps to nothing in parity_with_a_server_command_that_fails_is_refused_and_exits_3, which only runs catalog to build its map; folding it into a parity test's setup would hide a catalog failure behind a parity one."
+    }
+  ],
   "measured": {
     "rust": {
       "uncovered_lines": 105,
-      "test_seconds": 3.035
+      "test_seconds": 2.866
     }
   }
 }
