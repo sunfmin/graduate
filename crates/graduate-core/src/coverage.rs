@@ -75,6 +75,9 @@ pub struct Covered {
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct Check {
     pub commit: Option<String>,
+    /// The paths changed from `commit` to the product's commit, which the
+    /// effect crate sets: `None` where the product does not descend from it.
+    pub since: Option<Vec<String>>,
     pub asserted: usize,
     pub red: Vec<String>,
 }
@@ -87,6 +90,7 @@ impl Check {
     pub fn read(meta: &str, evidence: Option<&str>) -> Result<Check, String> {
         let mut check = Check {
             commit: last_checked(meta)?,
+            since: None,
             asserted: 0,
             red: Vec::new(),
         };
@@ -138,14 +142,12 @@ fn last_checked(meta: &str) -> Result<Option<String>, String> {
     Ok(commit.cloned())
 }
 
-/// What the effect crate read for `check`: the product's commit, each
-/// trot flow named that has a check, and for each check's commit that the
-/// product's is or descends from, the paths changed since.
+/// What the effect crate read for `check`: the product's commit, and each
+/// trot flow named that has a check.
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct Seen {
     pub head: String,
     pub checks: BTreeMap<String, Check>,
-    pub since: BTreeMap<String, Vec<String>>,
 }
 
 /// The demo items `coverage` holds to account: each `flow/` or `screen/`
@@ -168,11 +170,18 @@ pub fn to_read(parity: &Parity) -> BTreeSet<&str> {
     let mut flows = BTreeSet::new();
     for (id, to) in covered(parity) {
         if id.starts_with("flow/") {
-            for name in to {
-                if let Some(flow) = name.strip_prefix("flow/") {
-                    flows.insert(flow);
-                }
-            }
+            flows.extend(trot_flows(to));
+        }
+    }
+    flows
+}
+
+/// The trot flows a `to:` names, each `flow/<name>` as its name.
+fn trot_flows(to: &[String]) -> Vec<&str> {
+    let mut flows = Vec::new();
+    for name in to {
+        if let Some(flow) = name.strip_prefix("flow/") {
+            flows.push(flow);
         }
     }
     flows
@@ -219,7 +228,7 @@ pub fn check(parity: &Parity, surface: &Surface, inert: &[String], seen: &Seen) 
 /// What a flow's `to:` lacks: a trot flow, or for each it names, a check
 /// that is current and green.
 fn flow_lacks(to: &[String], seen: &Seen, inert: &[GlobMatcher]) -> Vec<Missing> {
-    let flows: Vec<&str> = to.iter().filter_map(|n| n.strip_prefix("flow/")).collect();
+    let flows = trot_flows(to);
     if flows.is_empty() {
         return vec![missing(
             Lack::NoWalk,
@@ -246,7 +255,7 @@ fn flow_lacks(to: &[String], seen: &Seen, inert: &[GlobMatcher]) -> Vec<Missing>
             ));
             continue;
         };
-        if let Some(why) = old(commit, seen, inert) {
+        if let Some(why) = old(check, &seen.head, inert) {
             lacks.push(missing(
                 Lack::Old,
                 &name,
@@ -266,14 +275,11 @@ fn flow_lacks(to: &[String], seen: &Seen, inert: &[GlobMatcher]) -> Vec<Missing>
     lacks
 }
 
-/// Why a check on `commit` is old, where it is: the product does not
+/// Why `check` is old, where it is: the product does not
 /// descend from it, or paths no glob of `inert` matches changed since.
-fn old(commit: &str, seen: &Seen, inert: &[GlobMatcher]) -> Option<String> {
-    let Some(paths) = seen.since.get(commit) else {
-        return Some(format!(
-            "the product's {} does not descend from it",
-            seen.head
-        ));
+fn old(check: &Check, head: &str, inert: &[GlobMatcher]) -> Option<String> {
+    let Some(paths) = &check.since else {
+        return Some(format!("the product's {head} does not descend from it"));
     };
     let changed: Vec<&String> = paths
         .iter()
@@ -369,14 +375,14 @@ mod tests {
             ..Seen::default()
         };
         if let Some((commit, evidence)) = check {
-            let check = Check::read(&meta(commit), Some(evidence)).unwrap();
+            let mut check = Check::read(&meta(commit), Some(evidence)).unwrap();
+            check.since = match commit {
+                HEAD => Some(Vec::new()),
+                OLD => Some(changed.iter().map(|p| (*p).to_owned()).collect()),
+                _ => None,
+            };
             seen.checks.insert(String::from("swap-meal"), check);
         }
-        seen.since.insert(HEAD.to_owned(), Vec::new());
-        seen.since.insert(
-            OLD.to_owned(),
-            changed.iter().map(|p| (*p).to_owned()).collect(),
-        );
         seen
     }
 

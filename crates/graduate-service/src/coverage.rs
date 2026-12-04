@@ -40,18 +40,15 @@ pub fn check(dir: &Path) -> Result<Answer, Fault> {
             continue;
         };
         let evidence = read(&ledger.join(EVIDENCE))?;
-        let check = Check::read(&meta, evidence.as_deref()).map_err(|why| Fault {
+        let mut check = Check::read(&meta, evidence.as_deref()).map_err(|why| Fault {
             code: Refusal::BadLedger,
             message: format!("the trot flow {FLOWS}/{flow}/: {why}"),
             fix: format!(
                 "run the trot flow {FLOWS}/{flow}/ again, so trot writes its ledger afresh"
             ),
         })?;
-        if let Some(commit) = check.commit.as_deref()
-            && let Some(paths) = git::changed_since(dir, commit, &seen.head)
-        {
-            seen.since.insert(commit.to_owned(), paths);
-        }
+        let head = &seen.head;
+        check.since = (check.commit.as_deref()).and_then(|c| git::changed_since(dir, c, head));
         seen.checks.insert(flow.to_owned(), check);
     }
     Ok(coverage::check(&parity, &surface, &config.inert, &seen))
