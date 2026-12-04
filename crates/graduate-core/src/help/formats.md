@@ -14,7 +14,7 @@ commit = "0123456789abcdef0123456789abcdef01234567"
 
 ## `{const:INVENTORY}`
 
-The demo's items. Each has its `id`, `<kind>/<name>`, what it does in a sentence, and its evidence: a file of the demo, or lines of it as `<file>:<line>` or `<file>:<from>-<to>`.
+The demo's items. Each has its `id`, `<kind>/<name>`, what it does in a sentence, and its evidence: a file of the demo, or lines of it as `<file>:<line>` or `<file>:<from>-<to>`, or `trot: <path>`, a file of the product's trot ledger, its path from the product's top under `{const:LEDGER}`.
 
 ```yaml
 items:
@@ -26,6 +26,11 @@ items:
     what: Each recipe is scaled to the household's size.
     evidence:
       - ios/Recipe.swift:40-72
+  - id: flow/swap-meal
+    what: A tap on a meal offers three others; picking one swaps it.
+    evidence:
+      - ios/MealPlanView.swift:88-130
+      - trot: trot/flows/swap-meal/flow.js
 ```
 
 ## `{const:PARITY}`

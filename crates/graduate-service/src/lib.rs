@@ -10,6 +10,7 @@ use std::{
 use graduate_core::{
     Answer, Fault, Finding, Refusal, Request,
     init::{self, Demo, Seen},
+    inventory::{self, IgnoreList, Inventory},
 };
 
 mod git;
@@ -19,6 +20,10 @@ pub fn handle(request: Request) -> Answer {
     match request {
         Request::Doctor => Answer::Doctor { findings: doctor() },
         Request::Init { demo, dir, dry_run } => match initialise(&demo, Path::new(&dir), dry_run) {
+            Ok(answer) => answer,
+            Err(fault) => Answer::refused(vec![fault]),
+        },
+        Request::InventoryCheck { dir } => match check_inventory(Path::new(&dir)) {
             Ok(answer) => answer,
             Err(fault) => Answer::refused(vec![fault]),
         },
@@ -39,13 +44,7 @@ fn doctor() -> Vec<Finding> {
 /// `graduate init`: reads the product, decides, fetches the demo before
 /// any file is written, then writes each file whole.
 fn initialise(demo: &Demo, dir: &Path, dry_run: bool) -> Result<Answer, Fault> {
-    if !dir.is_dir() {
-        return Err(Fault {
-            code: Refusal::NoProduct,
-            message: format!("--dir {} is not a directory", dir.display()),
-            fix: String::from("run init in the product's repository, or give its path as --dir"),
-        });
-    }
+    product(dir)?;
     let checkout = dir.join(demo.checkout());
     let seen = Seen {
         config: read(&dir.join(init::CONFIG))?,
@@ -63,6 +62,81 @@ fn initialise(demo: &Demo, dir: &Path, dry_run: bool) -> Result<Answer, Fault> {
         }
     }
     Ok(Answer::init(demo, &plan, dry_run))
+}
+
+/// `graduate inventory check`: reads the pin, the inventory and the ignore
+/// list, lists the demo at its commit, counts the lines of each file cited
+/// by lines, looks for each ledger file cited, and asks the pure crate.
+fn check_inventory(dir: &Path) -> Result<Answer, Fault> {
+    product(dir)?;
+    let demo = Demo::read_config(&initialised(dir, init::CONFIG)?)?;
+    let inventory = Inventory::read(&initialised(dir, init::INVENTORY)?)?;
+    let ignore = IgnoreList::read(&initialised(dir, init::IGNORE)?)?;
+    let checkout = dir.join(demo.checkout());
+    if git::head(&checkout).as_deref() != Some(demo.commit()) {
+        return Err(not_initialised(format!(
+            "the demo is not checked out at {} under {}",
+            demo.commit(),
+            dir.join(init::CHECKOUTS).display()
+        )));
+    }
+    let git_fault = |why: String| Fault {
+        code: Refusal::Io,
+        message: format!("git could not read {}: {why}", checkout.display()),
+        fix: String::from(
+            "run `graduate init` again, which checks the demo out afresh where it is not at its commit",
+        ),
+    };
+    let files = git::files(&checkout, demo.commit()).map_err(git_fault)?;
+    let mut seen = inventory::Seen {
+        files,
+        ..inventory::Seen::default()
+    };
+    for path in inventory.cited_by_line() {
+        if seen.files.iter().any(|file| file == path) {
+            let bytes = git::blob(&checkout, demo.commit(), path).map_err(git_fault)?;
+            seen.lines
+                .insert(path.to_owned(), inventory::line_count(&bytes));
+        }
+    }
+    for path in inventory.trot_files() {
+        if dir.join(path).is_file() {
+            seen.trot.insert(path.to_owned());
+        }
+    }
+    Ok(inventory::check(&inventory, &ignore, &seen))
+}
+
+/// Refuses a `--dir` that is not a directory.
+fn product(dir: &Path) -> Result<(), Fault> {
+    if dir.is_dir() {
+        return Ok(());
+    }
+    Err(Fault {
+        code: Refusal::NoProduct,
+        message: format!("--dir {} is not a directory", dir.display()),
+        fix: String::from("run graduate in the product's repository, or give its path as --dir"),
+    })
+}
+
+/// The text of one of graduate's files of the product, refused where
+/// `init` has not written it.
+fn initialised(dir: &Path, file: &str) -> Result<String, Fault> {
+    match read(&dir.join(file))? {
+        Some(text) => Ok(text),
+        None => Err(not_initialised(format!("{file} does not exist"))),
+    }
+}
+
+/// The refusal of a product `init` has not made ready.
+fn not_initialised(why: String) -> Fault {
+    Fault {
+        code: Refusal::NotInitialised,
+        message: format!("the product is not initialised: {why}"),
+        fix: String::from(
+            "run `graduate init --demo <git-url>@<commit>` in the product, with the demo graduate/graduate.toml pins",
+        ),
+    }
 }
 
 /// Clones the demo beside `checkout`, checks its commit out, and renames it

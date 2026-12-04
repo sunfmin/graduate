@@ -11,7 +11,9 @@ agent-help.workspace = true
 flux-alloc.workspace = true
 flux-core.workspace = true
 flux-rs.workspace = true
+globset.workspace = true
 serde.workspace = true
+yaml-rust2.workspace = true
 
 # `cargo flux` (through ../../verify.sh) checks every function of this crate,
 # and ../../gate.sh fails unless none is trusted or ignored.

@@ -244,3 +244,116 @@ fn init_dry_run_answers_what_it_would_and_writes_nothing() {
     );
     assert_eq!(files(&product), Vec::new());
 }
+
+/// `graduate inventory check` in `product`.
+fn check(product: &std::path::Path) -> Command {
+    let mut command = isolated(binary(&["inventory", "check", "--dir"]), product);
+    command.arg(product);
+    command
+}
+
+/// A product initialised on a demo whose commit holds `App.swift` (one
+/// line), `ui/Plan.swift` (three lines) and `notes/a.md`, a file
+/// `ui/Plan.swift` holds four lines of but in the working tree only, and a
+/// ledger file in the product: the product, inventory and ignore list
+/// written as given.
+fn product_with(name: &str, items: &str, ignore: &str) -> std::path::PathBuf {
+    let (demo, product, _) = demo_and_product(name);
+    std::fs::create_dir_all(demo.join("ui")).unwrap();
+    std::fs::create_dir_all(demo.join("notes")).unwrap();
+    std::fs::write(demo.join("ui/Plan.swift"), "a\nb\nc").unwrap();
+    std::fs::write(demo.join("notes/a.md"), "x\n").unwrap();
+    git(&demo, &["add", "."]);
+    git(&demo, &["commit", "--quiet", "-m", "more"]);
+    let commit = git(&demo, &["rev-parse", "HEAD"]);
+    assert_eq!(run(init(&demo, &commit, &product)).1, 0);
+    let checkout = product.join(format!(".work/demo/{commit}"));
+    std::fs::write(checkout.join("ui/Plan.swift"), "a\nb\nc\nd\n").unwrap();
+    std::fs::create_dir_all(product.join("trot/flows/plan")).unwrap();
+    std::fs::write(product.join("trot/flows/plan/flow.js"), "").unwrap();
+    std::fs::write(product.join("graduate/inventory/demo.yaml"), items).unwrap();
+    std::fs::write(product.join("graduate/ignore.yaml"), ignore).unwrap();
+    product
+}
+
+#[test]
+fn inventory_check_of_a_whole_inventory_counts_the_files_and_exits_0() {
+    let items = "items:\n  - id: screen/plan\n    what: The plan.\n    evidence:\n      - ui/Plan.swift:1-3\n      - App.swift:1\n      - trot: trot/flows/plan/flow.js\n";
+    let ignore = "ignore:\n  - glob: notes/**\n    why: Notes, not the app.\n";
+    let product = product_with("check", items, ignore);
+    assert_eq!(
+        run(check(&product)),
+        (
+            serde_json::json!({"findings": [], "covered": 2, "ignored": 1, "uncovered": 0}),
+            0
+        )
+    );
+}
+
+#[test]
+fn inventory_check_counts_lines_at_the_commit_and_exits_1_on_a_finding() {
+    // Line 4 is in the working tree's copy only: at the commit the file has 3.
+    let items = "items:\n  - id: screen/plan\n    evidence: [ui/Plan.swift:2-4]\n";
+    let product = product_with("lines", items, "ignore: []\n");
+    let (answer, code) = run(check(&product));
+    assert_eq!(code, 1, "{answer}");
+    let found: Vec<_> = answer["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| (f["code"].clone(), f["item"].clone(), f["file"].clone()))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            (
+                serde_json::json!("bad_line"),
+                serde_json::json!("screen/plan"),
+                serde_json::json!("ui/Plan.swift")
+            ),
+            (
+                serde_json::json!("uncovered"),
+                serde_json::Value::Null,
+                serde_json::json!("App.swift")
+            ),
+            (
+                serde_json::json!("uncovered"),
+                serde_json::Value::Null,
+                serde_json::json!("notes/a.md")
+            ),
+        ]
+    );
+    assert!(
+        answer["findings"][0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("has 3 lines"),
+        "{answer}"
+    );
+    assert_eq!(
+        (&answer["covered"], &answer["ignored"], &answer["uncovered"]),
+        (
+            &serde_json::json!(1),
+            &serde_json::json!(0),
+            &serde_json::json!(2)
+        )
+    );
+}
+
+#[test]
+fn inventory_check_of_a_product_not_initialised_is_refused_with_its_fix() {
+    let (_, product, _) = demo_and_product("uninit");
+    let (answer, code) = run(check(&product));
+    assert_eq!(
+        (answer["faults"][0]["code"].clone(), code),
+        (serde_json::json!("not_initialised"), 4),
+        "{answer}"
+    );
+    assert!(
+        answer["faults"][0]["fix"]
+            .as_str()
+            .unwrap()
+            .contains("graduate init"),
+        "{answer}"
+    );
+}

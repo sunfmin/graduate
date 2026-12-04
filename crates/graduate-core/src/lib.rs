@@ -10,6 +10,7 @@ extern crate flux_core;
 use serde::{Deserialize, Serialize};
 
 pub mod init;
+pub mod inventory;
 
 /// The binary's name, as its messages write it.
 pub const BINARY: &str = "graduate";
@@ -39,12 +40,23 @@ pub enum Request {
         dir: String,
         dry_run: bool,
     },
+    /// `graduate inventory check`: the product's directory.
+    InventoryCheck { dir: String },
 }
 
 /// What a command answers: the one JSON object it prints.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Answer {
+    /// `inventory check`'s answer: every finding, and how many of the
+    /// demo's files are covered, ignored and uncovered. Before `Doctor`, so
+    /// an answer with no findings reads back as this one.
+    Inventory {
+        findings: Vec<inventory::Found>,
+        covered: usize,
+        ignored: usize,
+        uncovered: usize,
+    },
     /// `doctor`'s answer: each finding with its fix.
     Doctor { findings: Vec<Finding> },
     /// `init`'s answer: whether it changed the product, the files it wrote
@@ -109,7 +121,7 @@ pub enum Refusal {
     Usage,
     /// `--demo` is not `<git-url>@<commit>` with the commit in full: the message says which part.
     DemoSpec,
-    /// `--dir` is not a directory: init writes into a product that exists.
+    /// `--dir` is not a directory: graduate runs in a product that exists.
     NoProduct,
     /// The demo's URL could not be cloned: the message carries what git said.
     DemoUnreachable,
@@ -119,6 +131,10 @@ pub enum Refusal {
     BadConfig,
     /// The product's `graduate/graduate.toml` pins another demo or commit: init never moves a pin.
     PinnedElsewhere,
+    /// The product has no `graduate/graduate.toml`, inventory or ignore list, or its demo is not checked out at the commit pinned: `graduate init` makes them.
+    NotInitialised,
+    /// The product's inventory or ignore list does not read as its format: the message names the file and where.
+    BadFile,
     /// A file of the product could not be read or written: the message names it and what the system said.
     Io,
 }
@@ -127,10 +143,11 @@ impl Refusal {
     /// The exit code a command refused for this reason exits with.
     pub fn exit_code(self) -> ExitCode {
         match self {
-            Refusal::Io => ExitCode::new(1),
             Refusal::Usage | Refusal::DemoSpec | Refusal::NoProduct => ExitCode::new(2),
             Refusal::DemoUnreachable | Refusal::NoSuchCommit => ExitCode::new(3),
             Refusal::BadConfig | Refusal::PinnedElsewhere => ExitCode::new(4),
+            Refusal::NotInitialised | Refusal::BadFile => ExitCode::new(4),
+            Refusal::Io => ExitCode::new(5),
         }
     }
 }
@@ -148,6 +165,10 @@ pub struct ExitCode {
 impl ExitCode {
     /// What every answer that is not a refusal exits with.
     pub const ANSWERED: ExitCode = ExitCode { code: 0 };
+
+    /// What a check exits with when it found anything: an answer with
+    /// findings, not a refusal.
+    pub const FOUND: ExitCode = ExitCode { code: 1 };
 
     /// The only way to make an exit code: Flux refuses one past 125.
     #[flux_rs::sig(fn(code: u8{code <= 125}) -> ExitCode[code])]
@@ -189,6 +210,7 @@ impl Answer {
                 Some(fault) => fault.code.exit_code(),
                 None => ExitCode::new(1),
             },
+            Answer::Inventory { findings, .. } if !findings.is_empty() => ExitCode::FOUND,
             _ => ExitCode::ANSWERED,
         }
     }
