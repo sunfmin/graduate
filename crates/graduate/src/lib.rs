@@ -15,6 +15,7 @@ use clap::{CommandFactory, FromArgMatches, Parser, Subcommand, error::ErrorKind}
 use graduate_core::{
     Answer, Catalog, ExitCode as Exit, Formats, Model, Refusal, Request, catalog, init,
     inventory::{self, Flaw, Kind},
+    parity,
 };
 #[cfg(feature = "local")]
 use graduate_service as service;
@@ -107,6 +108,42 @@ enum Command {
         subcommand
     )]
     Inventory(InventoryCommand),
+    /// Checks that every demo item, surface item and catalog entry has exactly one place in the parity map, and answers every finding with its fix.
+    ///
+    /// Run it once `graduate inventory check` finds nothing, and again after each change to `{const:PARITY}` or to the product, until it finds nothing. It reads, in `--dir`, `{const:CONFIG}`, `{const:INVENTORY}` and `{const:PARITY}` ([the files](help:formats)); it reads the product's **surface** by running the commands `[surface]` names in `--dir` (`server`, the server's OpenAPI document; `app`, the app's inventory) and listing the directories under `{const:FLOWS}/`; it looks for each `adr:` file, and asks the tracker, `{const:TRACKER} issue show <checkout> <n> --brief`, the state of each `later:` issue. It writes nothing.
+    ///
+    /// The surface's names, each one a `to:` may name ([the model](help:model)):
+    ///
+    /// - `endpoint/<operationId>`, each operation of the server's OpenAPI, its leading `/` dropped; `data/<schema>` and `data/<schema>#<field>`, each schema of it and each of its properties.
+    /// - `screen/<name>` and `screen/<name>#<identifier>`, each screen of the app's inventory, `{"screens": [{"name": "WeekPlan", "identifiers": ["plan.row"]}]}`, and each of its accessibility identifiers.
+    /// - `flow/<name>`, each directory under `{const:FLOWS}/`.
+    ///
+    /// Endpoints, screens and flows are surface items: each needs a place, a `to:` that names it or one of its parts, or an entry under `product:`. Data and the parts after `#` are names only.
+    ///
+    /// ## What it answers
+    ///
+    /// ```json
+    /// {"findings": [{"code": "stale", "item": "screen/meal-plan", "message": "screen/meal-plan is `to:` screen/WeekPlan, which the product's surface does not have", "fix": "name what the product has: …"}], "demo": 40, "surface": 25, "catalog": 18}
+    /// ```
+    ///
+    /// - `findings`: each with its `code`, the `item` it is about (a demo item, a surface item or a catalog entry), `message` and `fix`; empty when all is well.
+    /// - `demo`, `surface`, `catalog`: how many demo items, surface items and catalog entries it held to the map.
+    ///
+    /// It exits 0 with no findings and {const:FOUND} with any. The codes of its findings:
+    ///
+    /// {table:parity_flaw}
+    ///
+    /// ## What trips you up
+    ///
+    /// - A tracker that cannot be asked, or answers no state, refuses the whole run (`tracker_unreachable`): a `later:` is never passed unasked. `{const:TRACKER_VAR}` names another tracker that answers as factorium does.
+    /// - A `[surface]` command runs with its words split at spaces, no shell; a program with a `/` in it is taken from the product's top. One that fails refuses the run (`surface_unreadable`); one not set adds nothing, so every `to:` of its kind is stale.
+    /// - A catalog entry past `[catalog] version` is `unanswered` whatever its entry says: answer it, then raise the version.
+    #[command(next_help_heading = "Run by the agent", verbatim_doc_comment)]
+    Parity {
+        /// The product's repository.
+        #[arg(long, default_value = ".", verbatim_doc_comment)]
+        dir: String,
+    },
     /// Shows one topic of this manual, or all of it.
     ///
     /// `graduate help all` shows the whole manual. With no topic it answers what `graduate --help` does.
@@ -161,6 +198,7 @@ fn help() -> Help {
     Help::new(Cli::command())
         .table::<Refusal>("refusal")
         .table::<Flaw>("flaw")
+        .table::<parity::Flaw>("parity_flaw")
         .table::<Kind>("kind")
         .topic::<Model>()
         .topic::<Formats>()
@@ -171,6 +209,9 @@ fn help() -> Help {
         .constant("IGNORE", init::IGNORE)
         .constant("CHECKOUTS", init::CHECKOUTS)
         .constant("LEDGER", inventory::LEDGER)
+        .constant("FLOWS", parity::FLOWS)
+        .constant("TRACKER", parity::TRACKER)
+        .constant("TRACKER_VAR", parity::TRACKER_VAR)
         .constant("FOUND", Exit::FOUND.get())
         .constant("CATALOG_VERSION", catalog::VERSION)
 }
@@ -244,6 +285,7 @@ fn run(args: impl IntoIterator<Item = OsString>) -> Printed {
             Err(fault) => return Printed::Answer(Answer::refused(vec![fault])),
         },
         Command::Inventory(InventoryCommand::Check { dir }) => Request::InventoryCheck { dir },
+        Command::Parity { dir } => Request::Parity { dir },
     };
     Printed::Answer(transport(request))
 }
@@ -282,6 +324,18 @@ mod tests {
         let blocks = agent_help::code_blocks(&super::help(), "toml");
         assert_eq!(blocks.len(), 1);
         graduate_core::init::Config::read(&blocks[0].code).unwrap();
+    }
+
+    /// The manual's parity map is one graduate reads.
+    #[test]
+    fn the_manuals_parity_map_reads() {
+        let blocks = agent_help::code_blocks(&super::help(), "yaml");
+        let maps: Vec<_> = blocks
+            .iter()
+            .filter(|b| b.code.starts_with("demo:"))
+            .collect();
+        assert_eq!(maps.len(), 1);
+        graduate_core::parity::Parity::read(&maps[0].code).unwrap();
     }
 
     /// clap refuses a malformed command tree here, not when a run reaches it.

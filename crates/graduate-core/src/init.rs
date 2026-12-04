@@ -30,7 +30,7 @@ pub const EMPTY: [(&str, &str); 3] = [
     ),
     (
         PARITY,
-        "# Where each item goes: `graduate help formats`.\ndemo: {}\nproduct: {}\n",
+        "# Where each item goes: `graduate help formats`.\ndemo: {}\nproduct: {}\ncatalog: {}\n",
     ),
     (
         IGNORE,
@@ -102,24 +102,36 @@ impl Demo {
     }
 }
 
-/// `graduate.toml` as read: the demo it pins, and the catalog version the
-/// product has answered, where it says one (`graduate help catalog`).
+/// `graduate.toml` as read: the demo it pins, the catalog version the
+/// product has answered, where it says one (`graduate help catalog`), and
+/// the commands that answer its surface.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Config {
     pub demo: Demo,
     pub catalog: Option<u32>,
+    pub surface: Sources,
+}
+
+/// `[surface]`: the command that answers the server's OpenAPI document,
+/// and the one that answers the app's inventory, each where it is set.
+#[derive(Clone, Debug, PartialEq, Eq, Default)]
+pub struct Sources {
+    pub server: Option<String>,
+    pub app: Option<String>,
 }
 
 impl Config {
     /// Reads `graduate.toml`: a `[demo]` table with `url` and `commit`, each
     /// a plain quoted string, and an optional `[catalog]` table with
-    /// `version`, a whole number; comments and blank lines aside, nothing
-    /// else.
+    /// `version`, a whole number, and an optional `[surface]` table with
+    /// `server` and `app`, each a plain quoted string; comments and blank
+    /// lines aside, nothing else.
     pub fn read(text: &str) -> Result<Config, Fault> {
         let mut table = "";
         let mut url = None;
         let mut commit = None;
         let mut catalog = None;
+        let mut surface = Sources::default();
         for (at, line) in text.lines().enumerate() {
             let line = line.trim();
             if line.is_empty() || line.starts_with('#') {
@@ -148,6 +160,12 @@ impl Config {
                     })?;
                     catalog = Some(version);
                 }
+                ("[surface]", "server") if surface.server.is_none() => {
+                    surface.server = Some(quoted(value).ok_or_else(bad)?.to_owned())
+                }
+                ("[surface]", "app") if surface.app.is_none() => {
+                    surface.app = Some(quoted(value).ok_or_else(bad)?.to_owned())
+                }
                 _ => return Err(bad()),
             }
         }
@@ -155,6 +173,7 @@ impl Config {
             (Some(url), Some(commit)) => Ok(Config {
                 demo: Demo::new(url, commit).map_err(config_fault)?,
                 catalog,
+                surface,
             }),
             _ => Err(config_fault(String::from(
                 "it lacks `url` or `commit` under `[demo]`",
@@ -408,7 +427,8 @@ mod tests {
             Config::read(&demo().config()),
             Ok(Config {
                 demo: demo(),
-                catalog: None
+                catalog: None,
+                surface: Sources::default(),
             })
         );
     }
@@ -428,6 +448,19 @@ mod tests {
         let text = format!("{}[catalog]\nversion = \"1\"\n", demo().config());
         let fault = Config::read(&text).unwrap_err();
         assert!(fault.message.contains("whole number"), "{}", fault.message);
+    }
+
+    #[test]
+    fn a_config_reads_the_commands_of_the_surface() {
+        let text = format!(
+            "{}[surface]\nserver = \"server/x help openapi\"\napp = \"agent-xcode inventory\"\n",
+            demo().config()
+        );
+        let surface = Config::read(&text).unwrap().surface;
+        assert_eq!(
+            (surface.server.as_deref(), surface.app.as_deref()),
+            (Some("server/x help openapi"), Some("agent-xcode inventory"))
+        );
     }
 
     #[test]

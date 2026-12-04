@@ -4,7 +4,7 @@ graduate keeps four files in the product's `graduate/` directory, each written b
 
 ## `{const:CONFIG}`
 
-Pins the demo: its git URL and one commit, in full. Only `init` writes `[demo]`; to move the pin, edit it. `[catalog] version`, absent until the product answers [the catalog](help:catalog), is the catalog version it has answered: raise it once the new entries are answered.
+Pins the demo: its git URL and one commit, in full. Only `init` writes `[demo]`; to move the pin, edit it. `[catalog] version`, absent until the product answers [the catalog](help:catalog), is the catalog version it has answered: raise it once the new entries are answered. `[surface]` names the commands that answer the product's surface, run in its top by `graduate parity`: `server`, the server's OpenAPI document, and `app`, the app's inventory; each absent until the product has it.
 
 ```toml
 [demo]
@@ -13,6 +13,10 @@ commit = "0123456789abcdef0123456789abcdef01234567"
 
 [catalog]
 version = 1
+
+[surface]
+server = "server/target/release/mealserver help openapi"
+app = "agent-xcode inventory"
 ```
 
 ## `{const:INVENTORY}`
@@ -38,7 +42,7 @@ items:
 
 ## `{const:PARITY}`
 
-Where each item goes: under `demo:` each demo item, under `product:` each surface item no demo item's `to:` names. An entry has exactly one of `to:`, `dropped:` with `adr:`, `added:` with `adr:` (product items only), and `later:`, an issue as `<checkout>#<n>`. A `flow`'s `to:` also names, as `trot:`, the trot flow that walks it on the product.
+Where each item goes: under `demo:` each demo item, under `product:` each surface item no `to:` names, under `catalog:` each entry of [the catalog](help:catalog). An entry has exactly one of `to:`, `dropped:` with `adr:`, `added:` with `adr:` (product items only), and `later:`, an issue as `<checkout>#<n>`. A `to:` names the surface as `graduate parity --help` lists it. A `flow`'s `to:` also names, as `trot:`, the trot flow that walks it on the product.
 
 ```yaml
 demo:
@@ -56,6 +60,9 @@ product:
   endpoint/healthz:
     added: The load balancer probes it.
     adr: docs/adr/0002-health-probe.md
+catalog:
+  account/apple:
+    to: [screen/SignIn#apple]
 ```
 
 ## `{const:IGNORE}`

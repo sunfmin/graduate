@@ -1,0 +1,172 @@
+//! `graduate parity`'s effects: it runs the commands `[surface]` names,
+//! lists the product's trot flows, looks for each `adr:` file and asks the
+//! tracker the state of each `later:` issue, then asks the pure crate.
+
+use std::{
+    ffi::OsString,
+    fs, io,
+    path::Path,
+    process::{Command, Output},
+};
+
+use graduate_core::{
+    Answer, Fault, Refusal,
+    init::{self, Config},
+    inventory::Inventory,
+    parity::{self, Against, Issue, Parity, Seen, Surface},
+};
+
+use crate::{initialised, io_fault, product};
+
+/// `graduate parity`: reads the pin, the inventory and the map, reads the
+/// surface from the product, and asks the tracker of each `later:`.
+pub fn check(dir: &Path) -> Result<Answer, Fault> {
+    product(dir)?;
+    let config = Config::read(&initialised(dir, init::CONFIG)?)?;
+    let inventory = Inventory::read(&initialised(dir, init::INVENTORY)?)?;
+    let parity = Parity::read(&initialised(dir, init::PARITY)?)?;
+    let surface = surface(dir, &config.surface)?;
+    let (adrs, issues) = parity.to_read();
+    let mut seen = Seen::default();
+    for adr in adrs {
+        if dir.join(adr).is_file() {
+            seen.adrs.insert(adr.to_owned());
+        }
+    }
+    let tracker = std::env::var_os(parity::TRACKER_VAR)
+        .filter(|tracker| !tracker.is_empty())
+        .unwrap_or_else(|| OsString::from(parity::TRACKER));
+    for issue in issues {
+        let state = ask(&tracker, &issue)?;
+        seen.issues.insert(issue.to_string(), state);
+    }
+    let demo: Vec<String> = inventory.items.into_iter().map(|item| item.id).collect();
+    let against = Against {
+        demo: &demo,
+        surface: &surface,
+        version: config.catalog,
+        seen: &seen,
+    };
+    Ok(parity::check(&parity, &against))
+}
+
+/// The surface: the server's OpenAPI and the app's inventory, each from
+/// the command `[surface]` names where it names one, and the flows of the
+/// product's trot ledger.
+fn surface(dir: &Path, sources: &init::Sources) -> Result<Surface, Fault> {
+    let mut surface = Surface::default();
+    if let Some(server) = &sources.server {
+        let text = run(dir, "server", server)?;
+        surface.add_openapi(&text).map_err(|why| {
+            unreadable(
+                "server",
+                server,
+                &format!("its OpenAPI does not read: {why}"),
+            )
+        })?;
+    }
+    if let Some(app) = &sources.app {
+        let text = run(dir, "app", app)?;
+        surface.add_app(&text).map_err(|why| {
+            unreadable("app", app, &format!("its inventory does not read: {why}"))
+        })?;
+    }
+    let flows = dir.join(parity::FLOWS);
+    let entries = match fs::read_dir(&flows) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(surface),
+        Err(e) => return Err(io_fault(&flows, &e)),
+    };
+    for entry in entries {
+        let entry = entry.map_err(|e| io_fault(&flows, &e))?;
+        if entry.path().is_dir()
+            && let Some(name) = entry.file_name().to_str()
+        {
+            surface.add_flow(name);
+        }
+    }
+    Ok(surface)
+}
+
+/// Runs the command `line` of `[surface]`'s `key` in the product, its words
+/// split at spaces, a program with a `/` in it taken from the product's
+/// top: what it printed, refused where it fails.
+fn run(dir: &Path, key: &str, line: &str) -> Result<String, Fault> {
+    let mut words = line.split_whitespace();
+    let Some(program) = words.next() else {
+        return Err(unreadable(key, line, "it is empty"));
+    };
+    let program = if program.contains('/') {
+        dir.join(program).into_os_string()
+    } else {
+        OsString::from(program)
+    };
+    let output = Command::new(program)
+        .args(words)
+        .current_dir(dir)
+        .output()
+        .map_err(|e| unreadable(key, line, &format!("it does not start: {e}")))?;
+    if !output.status.success() {
+        return Err(unreadable(
+            key,
+            line,
+            &format!("it failed: {}", said(&output)),
+        ));
+    }
+    String::from_utf8(output.stdout)
+        .map_err(|_| unreadable(key, line, "it printed what is not UTF-8"))
+}
+
+/// Asks `tracker` the state of `issue`, refused where it cannot answer.
+fn ask(tracker: &OsString, issue: &Issue) -> Result<parity::State, Fault> {
+    let unreachable = |why: String| Fault {
+        code: Refusal::TrackerUnreachable,
+        message: format!(
+            "the tracker `{}` could not say the state of {issue}: {why}",
+            tracker.to_string_lossy()
+        ),
+        fix: format!(
+            "run graduate where `{} issue show <checkout> <n> --brief` answers, or set {} to a tracker that answers so",
+            parity::TRACKER,
+            parity::TRACKER_VAR
+        ),
+    };
+    let output = Command::new(tracker)
+        .args([
+            "issue",
+            "show",
+            &issue.checkout,
+            &issue.number.to_string(),
+            "--brief",
+        ])
+        .output()
+        .map_err(|e| unreachable(format!("it does not start: {e}")))?;
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    parity::state(&stdout)
+        .ok_or_else(|| unreachable(format!("it answered no state: {}", said(&output))))
+}
+
+/// What a command said: its stderr, else its stdout, cut to a line's length.
+fn said(output: &Output) -> String {
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let text = if stderr.trim().is_empty() {
+        stdout
+    } else {
+        stderr
+    };
+    let text: String = text.trim().chars().take(300).collect();
+    format!("{} ({})", text, output.status)
+}
+
+/// The refusal of a `[surface]` command that gave no surface.
+fn unreadable(key: &str, line: &str, why: &str) -> Fault {
+    Fault {
+        code: Refusal::SurfaceUnreadable,
+        message: format!("[surface] {key} = \"{line}\": {why}"),
+        fix: format!(
+            "make `{line}` answer in the product's directory, or correct `{key}` under `[surface]` in {}",
+            init::CONFIG
+        ),
+    }
+}
