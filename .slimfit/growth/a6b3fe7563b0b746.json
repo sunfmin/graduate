@@ -1,0 +1,10 @@
+{
+  "tree": "5f1242875c58881f52adb8932be194fa0527a758+d1fba762150c532c",
+  "lines": 587,
+  "serves": "graduate#2",
+  "considered": "init.rs's hand-written TOML reader (a YAML subset by hand was weighed and rejected for the inventory's size: yaml-rust2 and globset, as docfit, slimfit and agent-xcode use them); the doctor Finding type (its shape {finding, fix} is not the issue's {code, item, file, message, fix})",
+  "reviewer": "codex:01a24003-771b-79b2-9048-e432acb1ad6a:default",
+  "author": "claude-code:5338ce64-7f30-5a5e-9697-a372a65ba94a:opus",
+  "cut": "In crates/graduate-core/src/inventory.rs, collect cited demo paths while validating evidence and delete the separate cited traversal, gather line-count and ledger paths in one pass, and collect YAML evidence through cited_evidence into Option<Vec<_>> to reuse the existing invalid-entry diagnostic. In crates/graduate-service/src/lib.rs, consume the two path sets and convert handler faults to Answer::refused once after dispatch.",
+  "answer": "Made every cut: check_item collects cited files and cited() is gone; Inventory::to_read gathers the by-line and trot paths in one pass, replacing cited_by_line and trot_files; evidence is collected through cited_evidence into Option<Vec<_>>; handle converts a fault to Answer::refused once. 23 lines net fewer; tests 41/41 and Flux 264 checked, 0 trusted."
+}
