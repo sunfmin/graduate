@@ -13,11 +13,7 @@ pub fn head(dir: &Path) -> Option<String> {
     if !dir.join(".git").exists() {
         return None;
     }
-    run(Command::new("git")
-        .arg("-C")
-        .arg(dir)
-        .args(["rev-parse", "HEAD"]))
-    .ok()
+    in_dir(dir, &["rev-parse", "HEAD"]).ok()
 }
 
 /// Clones `url` into `into`, with no checkout.
@@ -30,16 +26,14 @@ pub fn clone(url: &str, into: &Path) -> Result<String, String> {
 /// Checks `commit` out, detached, in the clone `dir`: refused where the
 /// clone has no such commit.
 pub fn check_out(dir: &Path, commit: &str) -> Result<String, String> {
-    let object = format!("{commit}^{{commit}}");
-    run(Command::new("git")
-        .arg("-C")
-        .arg(dir)
-        .args(["cat-file", "-e", &object]))
-    .map_err(|_| String::from("no such commit in the clone"))?;
-    run(Command::new("git")
-        .arg("-C")
-        .arg(dir)
-        .args(["checkout", "--quiet", "--detach", commit]))
+    in_dir(dir, &["cat-file", "-e", &format!("{commit}^{{commit}}")])
+        .map_err(|_| String::from("no such commit in the clone"))?;
+    in_dir(dir, &["checkout", "--quiet", "--detach", commit])
+}
+
+/// Runs `git -C dir <args>`.
+fn in_dir(dir: &Path, args: &[&str]) -> Result<String, String> {
+    run(Command::new("git").arg("-C").arg(dir).args(args))
 }
 
 /// Runs `command`: its stdout, trimmed, or what it said on stderr.

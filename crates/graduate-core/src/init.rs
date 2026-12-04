@@ -22,15 +22,21 @@ pub const GITIGNORE: &str = ".gitignore";
 /// The line of `.gitignore` that keeps the checkouts out of git.
 pub const WORK_IGNORED: &str = ".work/";
 
-/// The empty inventory `init` writes.
-const EMPTY_INVENTORY: &str =
-    "# The demo's items, each with its evidence: `graduate help formats`.\nitems: []\n";
-/// The empty parity map `init` writes.
-const EMPTY_PARITY: &str =
-    "# Where each item goes: `graduate help formats`.\ndemo: {}\nproduct: {}\n";
-/// The empty ignore list `init` writes.
-const EMPTY_IGNORE: &str =
-    "# The demo's files no item cites, each with why: `graduate help formats`.\nignore: []\n";
+/// The files `init` writes empty, each path with its text.
+pub const EMPTY: [(&str, &str); 3] = [
+    (
+        INVENTORY,
+        "# The demo's items, each with its evidence: `graduate help formats`.\nitems: []\n",
+    ),
+    (
+        PARITY,
+        "# Where each item goes: `graduate help formats`.\ndemo: {}\nproduct: {}\n",
+    ),
+    (
+        IGNORE,
+        "# The demo's files no item cites, each with why: `graduate help formats`.\nignore: []\n",
+    ),
+];
 
 /// A demo pinned to one commit: what `--demo <git-url>@<commit>` names and
 /// `graduate.toml` holds.
@@ -162,10 +168,8 @@ impl Commit {
         if !(len == 40 || len == 64) {
             return None;
         }
-        for c in text.chars() {
-            if !matches!(c, '0'..='9' | 'a'..='f') {
-                return None;
-            }
+        if !text.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
+            return None;
         }
         Some(Commit {
             text: text.to_owned(),
@@ -293,12 +297,7 @@ pub fn plan(demo: &Demo, seen: &Seen) -> Result<Plan, Fault> {
             }
         }
     }
-    let empty = [
-        (INVENTORY, EMPTY_INVENTORY),
-        (PARITY, EMPTY_PARITY),
-        (IGNORE, EMPTY_IGNORE),
-    ];
-    for ((path, text), present) in empty.into_iter().zip(seen.files) {
+    for ((path, text), present) in EMPTY.into_iter().zip(seen.files) {
         if !present {
             writes.push(Write {
                 path,

@@ -49,7 +49,7 @@ fn initialise(demo: &Demo, dir: &Path, dry_run: bool) -> Result<Answer, Fault> {
     let checkout = dir.join(demo.checkout());
     let seen = Seen {
         config: read(&dir.join(init::CONFIG))?,
-        files: [init::INVENTORY, init::PARITY, init::IGNORE].map(|p| dir.join(p).exists()),
+        files: init::EMPTY.map(|(p, _)| dir.join(p).exists()),
         gitignore: read(&dir.join(init::GITIGNORE))?,
         checkout_at: git::head(&checkout),
     };
@@ -72,25 +72,26 @@ fn fetch(demo: &Demo, checkout: &Path) -> Result<(), Fault> {
     fs::create_dir_all(parent).map_err(|e| io_fault(parent, &e))?;
     let partial = parent.join(format!(".{}.partial", demo.commit()));
     remove_dir(&partial)?;
-    if let Err(why) = git::clone(demo.url(), &partial) {
-        remove_dir(&partial)?;
-        return Err(Fault {
+    let fetched = git::clone(demo.url(), &partial)
+        .map_err(|why| Fault {
             code: Refusal::DemoUnreachable,
             message: format!("git could not clone {}: {why}", demo.url()),
             fix: String::from(
                 "check the URL and that `git clone <url>` works on this machine (its network and credentials)",
             ),
+        })
+        .and_then(|_| {
+            git::check_out(&partial, demo.commit()).map_err(|why| Fault {
+                code: Refusal::NoSuchCommit,
+                message: format!("{} has no commit {}: {why}", demo.url(), demo.commit()),
+                fix: String::from(
+                    "give a commit the demo has: `git log` in a clone of it lists them, in full with `--format=%H`",
+                ),
+            })
         });
-    }
-    if let Err(why) = git::check_out(&partial, demo.commit()) {
+    if let Err(fault) = fetched {
         remove_dir(&partial)?;
-        return Err(Fault {
-            code: Refusal::NoSuchCommit,
-            message: format!("{} has no commit {}: {why}", demo.url(), demo.commit()),
-            fix: String::from(
-                "give a commit the demo has: `git log` in a clone of it lists them, in full with `--format=%H`",
-            ),
-        });
+        return Err(fault);
     }
     remove_dir(checkout)?;
     fs::rename(&partial, checkout).map_err(|e| io_fault(checkout, &e))
