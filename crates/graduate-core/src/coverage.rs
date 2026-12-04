@@ -15,6 +15,7 @@ use crate::{
 };
 use globset::GlobMatcher;
 use serde::{Deserialize, Serialize};
+use yaml_rust2::Yaml;
 
 /// What a product's change since a check never makes it old: the trot
 /// ledger and graduate's own files, beside `[coverage] inert`.
@@ -84,41 +85,57 @@ impl Check {
     /// (`"."`) or one commit; each assertion under each step, `ok` and
     /// `text`. What does not read so is the reason why.
     pub fn read(meta: &str, evidence: Option<&str>) -> Result<Check, String> {
-        let meta = json(meta).map_err(|why| format!("{META} does not read: {why}"))?;
-        let version = &meta["lastChecked"]["version"];
-        let commit = version
-            .as_str()
-            .or_else(|| version["."].as_str())
-            .map(str::to_owned);
         let mut check = Check {
-            commit,
-            ..Check::default()
+            commit: last_checked(meta)?,
+            asserted: 0,
+            red: Vec::new(),
         };
-        let Some(evidence) = evidence else {
-            return Ok(check);
-        };
-        let evidence = json(evidence).map_err(|why| format!("{EVIDENCE} does not read: {why}"))?;
-        let Some(steps) = evidence.as_hash() else {
-            return Err(format!("{EVIDENCE} is not a mapping of steps"));
-        };
-        for (step, assertions) in steps {
-            let step = step.as_str().unwrap_or("?");
-            let Some(assertions) = assertions.as_vec() else {
-                return Err(format!("{EVIDENCE}: its step {step} is not a list"));
+        if let Some(evidence) = evidence {
+            let evidence =
+                json(evidence).map_err(|why| format!("{EVIDENCE} does not read: {why}"))?;
+            let Some(steps) = evidence.as_hash() else {
+                return Err(format!("{EVIDENCE} is not a mapping of steps"));
             };
-            for assertion in assertions {
-                let Some(ok) = assertion["ok"].as_bool() else {
-                    return Err(format!("{EVIDENCE}: an assertion of {step} has no `ok`"));
-                };
-                check.asserted = check.asserted.saturating_add(1);
-                if !ok {
-                    let text = assertion["text"].as_str().unwrap_or("an assertion");
-                    check.red.push(format!("{step}: {text}"));
-                }
+            for (step, assertions) in steps {
+                check.step(step.as_str().unwrap_or("?"), assertions)?;
             }
         }
         Ok(check)
     }
+
+    /// Counts the assertions of one step, and keeps each that failed.
+    fn step(&mut self, step: &str, assertions: &Yaml) -> Result<(), String> {
+        let Some(assertions) = assertions.as_vec() else {
+            return Err(format!("{EVIDENCE}: its step {step} is not a list"));
+        };
+        for assertion in assertions {
+            let ok = match &assertion["ok"] {
+                Yaml::Boolean(ok) => *ok,
+                _ => return Err(format!("{EVIDENCE}: an assertion of {step} has no `ok`")),
+            };
+            self.asserted = self.asserted.saturating_add(1);
+            if !ok {
+                let text = assertion["text"].as_str().unwrap_or("an assertion");
+                self.red.push(format!("{step}: {text}"));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// The commit a flow's `meta.json` says its last check ran on: its
+/// `lastChecked.version`, one commit or the product's as `"."`.
+fn last_checked(meta: &str) -> Result<Option<String>, String> {
+    let meta = json(meta).map_err(|why| format!("{META} does not read: {why}"))?;
+    let version = &meta["lastChecked"]["version"];
+    let commit = match version {
+        Yaml::String(commit) => Some(commit),
+        _ => match &version["."] {
+            Yaml::String(commit) => Some(commit),
+            _ => None,
+        },
+    };
+    Ok(commit.cloned())
 }
 
 /// How a check's commit stands to the product's.
@@ -143,20 +160,32 @@ pub struct Seen {
 
 /// The demo items `coverage` holds to account: each `flow/` or `screen/`
 /// item placed with a `to:`, with what its `to:` names.
-fn covered(parity: &Parity) -> impl Iterator<Item = (&str, &[String])> {
-    parity.demo.iter().filter_map(|(id, entry)| {
-        let to = entry.to.as_deref()?;
-        (id.starts_with("flow/") || id.starts_with("screen/")).then_some((id.as_str(), to))
-    })
+fn covered(parity: &Parity) -> Vec<(&str, &[String])> {
+    let mut covered = Vec::new();
+    for (id, entry) in &parity.demo {
+        if let Some(to) = entry.to.as_deref()
+            && (id.starts_with("flow/") || id.starts_with("screen/"))
+        {
+            covered.push((id.as_str(), to));
+        }
+    }
+    covered
 }
 
 /// The trot flows whose ledgers the effect crate reads: each `flow/<name>`
 /// a demo flow's `to:` names.
 pub fn to_read(parity: &Parity) -> BTreeSet<&str> {
-    covered(parity)
-        .filter(|(id, _)| id.starts_with("flow/"))
-        .flat_map(|(_, to)| to.iter().filter_map(|name| name.strip_prefix("flow/")))
-        .collect()
+    let mut flows = BTreeSet::new();
+    for (id, to) in covered(parity) {
+        if id.starts_with("flow/") {
+            for name in to {
+                if let Some(flow) = name.strip_prefix("flow/") {
+                    flows.insert(flow);
+                }
+            }
+        }
+    }
+    flows
 }
 
 /// Decides each demo flow and screen with a `to:`: verified, or declared
