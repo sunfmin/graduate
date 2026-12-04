@@ -10,6 +10,7 @@ extern crate flux_core;
 use serde::{Deserialize, Serialize};
 
 pub mod catalog;
+pub mod coverage;
 pub mod init;
 pub mod inventory;
 pub mod parity;
@@ -53,6 +54,8 @@ pub enum Request {
     InventoryCheck { dir: String },
     /// `graduate parity`: the product's directory.
     Parity { dir: String },
+    /// `graduate coverage`: the product's directory.
+    Coverage { dir: String },
 }
 
 /// What a command answers: the one JSON object it prints.
@@ -75,6 +78,14 @@ pub enum Answer {
         demo: usize,
         surface: usize,
         catalog: usize,
+    },
+    /// `coverage`'s answer: the product's commit, how many demo flows and
+    /// screens are verified and declared, and each with what it lacks.
+    Coverage {
+        commit: String,
+        verified: usize,
+        declared: usize,
+        items: Vec<coverage::Covered>,
     },
     /// `doctor`'s answer: each finding with its fix.
     Doctor { findings: Vec<Finding> },
@@ -163,6 +174,10 @@ pub enum Refusal {
     Io,
     /// A command `[surface]` names failed, or answered what does not read: the message names it and what it said.
     SurfaceUnreadable,
+    /// `--dir` is no git checkout with a commit: a trot flow's check is current only against the product's commit.
+    NoCommit,
+    /// A trot flow's `meta.json` or `evidence.json` does not read as trot writes it: the message names the file and where.
+    BadLedger,
     /// The tracker could not be asked the state of a `later:` issue, or answered what does not read: nothing is passed unasked.
     TrackerUnreachable,
 }
@@ -179,7 +194,9 @@ impl Refusal {
                 ExitCode::new(3)
             }
             Refusal::BadConfig | Refusal::PinnedElsewhere => ExitCode::new(4),
-            Refusal::NotInitialised | Refusal::BadFile => ExitCode::new(4),
+            Refusal::NotInitialised | Refusal::BadFile | Refusal::NoCommit | Refusal::BadLedger => {
+                ExitCode::new(4)
+            }
             Refusal::Io => ExitCode::new(5),
         }
     }

@@ -556,7 +556,7 @@ fn check_evidence(
 }
 
 /// A glob as a matcher: `*` within a directory, `**` across them.
-fn matcher(glob: &str) -> Result<GlobMatcher, String> {
+pub(crate) fn matcher(glob: &str) -> Result<GlobMatcher, String> {
     match GlobBuilder::new(glob).literal_separator(true).build() {
         Ok(glob) => Ok(glob.compile_matcher()),
         Err(error) => Err(error.kind().to_string()),

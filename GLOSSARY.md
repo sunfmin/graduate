@@ -45,4 +45,4 @@ What graduate finds unaccounted for: an item with no place or two, a place that 
 _Avoid_: finding, diff
 
 **verified / declared**:
-A flow's `to:` is verified once the trot flow it names passes on the product, declared until then.
+A flow's `to:` is verified once each trot flow it names last passed on the product as it is now, a screen's once the app's inventory has each screen and identifier it names; declared until then. `graduate coverage` answers which.

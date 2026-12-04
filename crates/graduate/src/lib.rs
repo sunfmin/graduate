@@ -13,7 +13,7 @@ use clap::{CommandFactory, FromArgMatches, Parser, Subcommand, error::ErrorKind}
 
 // Apart from the imports above, so its place does not hang on the name.
 use graduate_core::{
-    Answer, Catalog, ExitCode as Exit, Formats, Model, Refusal, Request, catalog, init,
+    Answer, Catalog, ExitCode as Exit, Formats, Model, Refusal, Request, catalog, coverage, init,
     inventory::{self, Flaw, Kind},
     parity,
 };
@@ -144,6 +144,42 @@ enum Command {
         #[arg(long, default_value = ".", verbatim_doc_comment)]
         dir: String,
     },
+    /// Answers which demo flows and screens the product's `to:` is verified for, and what each declared one lacks.
+    ///
+    /// Run it once `graduate parity` finds nothing, and again after each trot run or build of the app. It reads, in `--dir`, `{const:CONFIG}` and `{const:PARITY}` ([the files](help:formats)); the app's inventory, by the command `[surface]` names, as `graduate parity` does; the product's commit, with `git`; and, for each trot flow a demo flow's `to:` names as `flow/<name>`, its ledger, `{const:FLOWS}/<name>/{const:META}` and `{const:EVIDENCE}`. It writes nothing.
+    ///
+    /// Each demo item under `demo:` whose kind is `flow` or `screen` and whose place is `to:` is one of two ([the model](help:model)):
+    ///
+    /// - A flow is **verified** when every trot flow its `to:` names has a last check (`lastChecked.version` in `{const:META}`, the product's commit as `"."`) whose every assertion in `{const:EVIDENCE}` is `ok`, run on the product as it is: on its commit, or on an ancestor of it from which only inert paths changed. The inert paths are `{const:ALWAYS_INERT}` and the globs of `[coverage] inert` in `{const:CONFIG}`, as `inert = ["docs/**"]`.
+    /// - A screen is **verified** when the app's inventory has every screen its `to:` names, and every identifier it names on that screen.
+    ///
+    /// Any other is **declared**, with what it lacks.
+    ///
+    /// ## What it answers
+    ///
+    /// ```json
+    /// {"commit": "9f84ebdc82bb8e4c08e36a6cd2c4c767d6d125e6", "verified": 1, "declared": 1, "items": [{"item": "screen/meal-plan", "state": "verified", "lacks": []}, {"item": "flow/swap-meal", "state": "declared", "lacks": [{"code": "red", "name": "flow/swap-meal", "message": "flow/swap-meal's last check failed swapped: A message says it was swapped", "fix": "make the product pass it, then run the trot flow trot/flows/swap-meal/ on the product as it is now, and commit its ledger"}]}]}
+    /// ```
+    ///
+    /// - `commit`: the product's commit it held the checks to.
+    /// - `verified`, `declared`: how many demo flows and screens are each.
+    /// - `items`: each, in the map's order, with its `state` and, where declared, each `lacks` with its `code`, the `name` of its `to:` it is about (empty where it names none), `message` and `fix`.
+    ///
+    /// It exits 0 whatever it finds: a declared item fails nothing. The codes of what an item lacks:
+    ///
+    /// {table:coverage_lack}
+    ///
+    /// ## What trips you up
+    ///
+    /// - Committing the ledger moves the product's commit past the check's: that is why `trot/` and `graduate/` are always inert. A change anywhere else, the server's included, makes every check before it old.
+    /// - A flow's `to:` may also name screens and endpoints; only its `flow/<name>` count here. A screen's `to:` counts only its `screen/` names.
+    /// - Items `dropped:` or `later:` have no `to:`, so they are neither verified nor declared.
+    #[command(next_help_heading = "Run by the agent", verbatim_doc_comment)]
+    Coverage {
+        /// The product's repository, at its top.
+        #[arg(long, default_value = ".", verbatim_doc_comment)]
+        dir: String,
+    },
     /// Shows one topic of this manual, or all of it.
     ///
     /// `graduate help all` shows the whole manual. With no topic it answers what `graduate --help` does.
@@ -200,6 +236,7 @@ fn help() -> Help {
         .table::<Flaw>("flaw")
         .table::<parity::Flaw>("parity_flaw")
         .table::<Kind>("kind")
+        .table::<coverage::Lack>("coverage_lack")
         .topic::<Model>()
         .topic::<Formats>()
         .topic::<Catalog>()
@@ -213,6 +250,9 @@ fn help() -> Help {
         .constant("TRACKER", parity::TRACKER)
         .constant("TRACKER_VAR", parity::TRACKER_VAR)
         .constant("FOUND", Exit::FOUND.get())
+        .constant("META", coverage::META)
+        .constant("EVIDENCE", coverage::EVIDENCE)
+        .constant("ALWAYS_INERT", coverage::ALWAYS_INERT.join("` and `"))
         .constant("CATALOG_VERSION", catalog::VERSION)
 }
 
@@ -286,6 +326,7 @@ fn run(args: impl IntoIterator<Item = OsString>) -> Printed {
         },
         Command::Inventory(InventoryCommand::Check { dir }) => Request::InventoryCheck { dir },
         Command::Parity { dir } => Request::Parity { dir },
+        Command::Coverage { dir } => Request::Coverage { dir },
     };
     Printed::Answer(transport(request))
 }

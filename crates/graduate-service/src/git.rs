@@ -34,16 +34,37 @@ pub fn check_out(dir: &Path, commit: &str) -> Result<String, String> {
 /// Every file of the clone `dir` at `commit`, as git names it.
 pub fn files(dir: &Path, commit: &str) -> Result<Vec<String>, String> {
     let listed = bytes(git_in(dir).args(["ls-tree", "-r", "-z", "--name-only", commit]))?;
-    Ok(listed
+    Ok(names(&listed))
+}
+
+/// The names of a `-z` listing.
+fn names(listed: &[u8]) -> Vec<String> {
+    listed
         .split(|b| *b == 0)
         .filter(|name| !name.is_empty())
         .map(|name| String::from_utf8_lossy(name).into_owned())
-        .collect())
+        .collect()
 }
 
 /// The bytes of `path` at `commit` in the clone `dir`.
 pub fn blob(dir: &Path, commit: &str, path: &str) -> Result<Vec<u8>, String> {
     bytes(git_in(dir).args(["cat-file", "blob", &format!("{commit}:{path}")]))
+}
+
+/// Whether `commit` is `head` or an ancestor of it in the checkout `dir`;
+/// `false` too where the checkout has no such commit.
+pub fn is_ancestor(dir: &Path, commit: &str, head: &str) -> bool {
+    git_in(dir)
+        .args(["merge-base", "--is-ancestor", commit, head])
+        .output()
+        .is_ok_and(|output| output.status.success())
+}
+
+/// The paths changed from `from` to `to` in the checkout `dir`, as git
+/// names them from its top.
+pub fn changed(dir: &Path, from: &str, to: &str) -> Result<Vec<String>, String> {
+    let listed = bytes(git_in(dir).args(["diff", "--name-only", "--no-renames", "-z", from, to]))?;
+    Ok(names(&listed))
 }
 
 /// Runs `git -C dir <args>`.

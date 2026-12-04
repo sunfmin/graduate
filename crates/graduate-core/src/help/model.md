@@ -35,7 +35,7 @@ Every file of the demo at its commit is either cited by some item's evidence or 
 
 ## Verified or declared
 
-A `to:` names what exists, not what works. A `flow`'s `to:` is **verified** when the trot flow it names has passed on the product; until then it is **declared**. A declared flow fails nothing: it is counted, and listed with the walk that would verify it.
+A `to:` names what exists, not what works. A `flow`'s `to:` is **verified** when each trot flow it names, as `flow/<name>`, last passed on the product as it is now; a `screen`'s when the app's inventory has each screen and identifier it names. Until then it is **declared**. A declared item fails nothing: `graduate coverage` counts it, and lists it with what it lacks and the walk that would verify it.
 
 ## Who acts
 

@@ -533,3 +533,112 @@ fn parity_with_a_server_command_that_fails_is_refused_and_exits_3() {
         "{answer}"
     );
 }
+
+/// A product in git whose map has one demo flow, walked by the trot flow
+/// `swap-meal`, and one demo screen, with an app script whose inventory has
+/// that screen: the product, its first commit, and the flow's ledger.
+fn coverage_product(name: &str) -> (std::path::PathBuf, String, std::path::PathBuf) {
+    let product = scratch(name).join("product");
+    let ledger = product.join("trot/flows/swap-meal");
+    std::fs::create_dir_all(&ledger).unwrap();
+    std::fs::create_dir_all(product.join("graduate")).unwrap();
+    let config = "[demo]\nurl = \"https://h/demo\"\ncommit = \"0123456789abcdef0123456789abcdef01234567\"\n[surface]\napp = \"apps/inventory\"\n";
+    std::fs::write(product.join("graduate/graduate.toml"), config).unwrap();
+    std::fs::write(
+        product.join("graduate/parity.yaml"),
+        "demo:\n  flow/swap:\n    to: [flow/swap-meal]\n  screen/plan:\n    to: [screen/WeekPlan#plan.row]\n",
+    )
+    .unwrap();
+    script(
+        &product.join("apps/inventory"),
+        r#"echo '{"screens": [{"name": "WeekPlan", "identifiers": ["plan.row"]}]}'"#,
+    );
+    git(&product, &["init", "--quiet"]);
+    git(&product, &["add", "."]);
+    git(&product, &["commit", "--quiet", "-m", "product"]);
+    let commit = git(&product, &["rev-parse", "HEAD"]);
+    (product, commit, ledger)
+}
+
+/// Records a check of the trot flow at `ledger` on `commit`, with one
+/// assertion `ok` or not, and commits it.
+fn record_check(product: &std::path::Path, ledger: &std::path::Path, commit: &str, ok: bool) {
+    let meta = format!(r#"{{"lastChecked": {{"version": {{".": "{commit}"}}}}}}"#);
+    std::fs::write(ledger.join("meta.json"), meta).unwrap();
+    let evidence =
+        format!(r#"{{"swapped": [{{"ok": {ok}, "text": "The row shows the new meal"}}]}}"#);
+    std::fs::write(ledger.join("evidence.json"), evidence).unwrap();
+    git(product, &["add", "."]);
+    git(product, &["commit", "--quiet", "-m", "ledger"]);
+}
+
+/// `graduate coverage` in `product`: each item's state and lack codes, and
+/// the exit code.
+fn coverage(product: &std::path::Path) -> (Vec<(String, String, Vec<String>)>, i32) {
+    let mut command = binary(&["coverage", "--dir"]);
+    command.arg(product);
+    let (answer, code) = run(command);
+    let items = answer["items"]
+        .as_array()
+        .unwrap_or_else(|| panic!("{answer}"))
+        .iter()
+        .map(|c| {
+            let lacks = c["lacks"].as_array().unwrap();
+            (
+                c["item"].as_str().unwrap().to_owned(),
+                c["state"].as_str().unwrap().to_owned(),
+                lacks
+                    .iter()
+                    .map(|l| l["code"].as_str().unwrap().to_owned())
+                    .collect(),
+            )
+        })
+        .collect();
+    (items, code)
+}
+
+#[test]
+fn coverage_verifies_a_green_check_whose_ledger_alone_was_committed_since() {
+    let (product, commit, ledger) = coverage_product("coverage-green");
+    let state = |s: &str| (String::from("flow/swap"), s.to_owned());
+    let flow = |product: &std::path::Path| {
+        let (items, code) = coverage(product);
+        assert_eq!(code, 0);
+        assert_eq!(items[1].1, "verified", "{items:?}");
+        let (item, state, lacks) = items[0].clone();
+        ((item, state), lacks)
+    };
+    assert_eq!(
+        flow(&product),
+        (state("declared"), vec![String::from("unchecked")])
+    );
+    record_check(&product, &ledger, &commit, true);
+    assert_eq!(flow(&product), (state("verified"), vec![]));
+    std::fs::write(product.join("server.rs"), "fn main() {}\n").unwrap();
+    git(&product, &["add", "."]);
+    git(&product, &["commit", "--quiet", "-m", "server"]);
+    assert_eq!(
+        flow(&product),
+        (state("declared"), vec![String::from("old")])
+    );
+    let head = git(&product, &["rev-parse", "HEAD"]);
+    record_check(&product, &ledger, &head, false);
+    assert_eq!(
+        flow(&product),
+        (state("declared"), vec![String::from("red")])
+    );
+}
+
+#[test]
+fn coverage_outside_a_git_checkout_is_refused_and_exits_4() {
+    let (product, _, _) = coverage_product("coverage-nogit");
+    std::fs::remove_dir_all(product.join(".git")).unwrap();
+    let mut command = binary(&["coverage", "--dir"]);
+    command.arg(&product);
+    let (answer, code) = run(command);
+    assert_eq!(
+        (answer["faults"][0]["code"].clone(), code),
+        (serde_json::json!("no_commit"), 4),
+        "{answer}"
+    );
+}
