@@ -13,9 +13,6 @@ flux-rs.workspace = true
 globset.workspace = true
 serde.workspace = true
 yaml-rust2.workspace = true
-# The JSON Schema of the Request and Answer, derived: what `graduate help
-# openapi` answers, in a tool with serve.
-schemars.workspace = true
 
 # `cargo flux` (through ../../verify.sh) checks every function of this crate,
 # and ../../gate.sh fails unless none is trusted or ignored.
