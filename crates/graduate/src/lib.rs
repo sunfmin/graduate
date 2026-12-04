@@ -13,8 +13,8 @@ use clap::{CommandFactory, FromArgMatches, Parser, Subcommand, error::ErrorKind}
 
 // Apart from the imports above, so its place does not hang on the name.
 use graduate_core::{
-    Answer, Catalog, ExitCode as Exit, Formats, Model, Refusal, Request, VERSION, catalog,
-    coverage, init,
+    Answer, Catalog, ExitCode as Exit, Formats, Model, Refusal, Request, VERSION, catalog, config,
+    coverage,
     inventory::{self, Flaw, Kind},
     next, parity, report,
 };
@@ -300,11 +300,11 @@ fn help() -> Help {
         .topic::<Model>()
         .topic::<Formats>()
         .topic::<Catalog>()
-        .constant("CONFIG", init::CONFIG)
-        .constant("INVENTORY", init::INVENTORY)
-        .constant("PARITY", init::PARITY)
-        .constant("IGNORE", init::IGNORE)
-        .constant("CHECKOUTS", init::CHECKOUTS)
+        .constant("CONFIG", config::CONFIG)
+        .constant("INVENTORY", config::INVENTORY)
+        .constant("PARITY", config::PARITY)
+        .constant("IGNORE", config::IGNORE)
+        .constant("CHECKOUTS", config::CHECKOUTS)
         .constant("LEDGER", inventory::LEDGER)
         .constant("FLOWS", parity::FLOWS)
         .constant("TRACKER", parity::TRACKER)
@@ -378,7 +378,7 @@ fn run(args: impl IntoIterator<Item = OsString>) -> Printed {
         Command::Doctor => Request::Doctor,
         Command::Catalog => Request::Catalog,
         Command::Init { demo, dir, dry_run } => {
-            match demo.as_deref().map(init::Demo::parse).transpose() {
+            match demo.as_deref().map(config::Demo::parse).transpose() {
                 Ok(demo) => Request::Init {
                     demo,
                     dir,
@@ -429,7 +429,7 @@ mod tests {
     fn the_manuals_config_reads() {
         let blocks = agent_help::code_blocks(&super::help(), "toml");
         assert_eq!(blocks.len(), 1);
-        graduate_core::init::Config::read(&blocks[0].code).unwrap();
+        graduate_core::config::Config::read(&blocks[0].code).unwrap();
     }
 
     /// The manual's parity map is one graduate reads.

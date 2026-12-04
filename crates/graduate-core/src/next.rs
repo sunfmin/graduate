@@ -6,9 +6,9 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Answer, catalog, coverage,
-    init::{IGNORE, INVENTORY, PARITY},
-    inventory,
+    Answer, catalog,
+    config::{IGNORE, INVENTORY, PARITY},
+    coverage, inventory,
     parity::{self, FLOWS},
     report::{Account, kind},
 };

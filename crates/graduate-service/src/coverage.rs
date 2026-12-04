@@ -7,8 +7,8 @@ use std::path::Path;
 
 use graduate_core::{
     Answer, Fault, Refusal,
+    config::{self, Config},
     coverage::{self, Check, EVIDENCE, META, Seen},
-    init::{self, Config},
     parity::{FLOWS, Parity, Surface},
 };
 
@@ -18,8 +18,8 @@ use crate::{git, initialised, parity::surface, product, read};
 /// product's commit, and each trot flow's last check.
 pub fn check(dir: &Path) -> Result<Answer, Fault> {
     product(dir)?;
-    let config = Config::read(&initialised(dir, init::CONFIG)?)?;
-    let parity = Parity::read(&initialised(dir, init::PARITY)?)?;
+    let config = Config::read(&initialised(dir, config::CONFIG)?)?;
+    let parity = Parity::read(&initialised(dir, config::PARITY)?)?;
     let surface = surface(dir, &config.surface)?;
     checked(dir, &config, &parity, &surface)
 }

@@ -10,6 +10,7 @@ extern crate flux_core;
 use serde::{Deserialize, Serialize};
 
 pub mod catalog;
+pub mod config;
 pub mod coverage;
 pub mod init;
 pub mod inventory;
@@ -57,7 +58,7 @@ pub enum Request {
     /// pins), the product's directory, and whether only to say what it
     /// would do.
     Init {
-        demo: Option<init::Demo>,
+        demo: Option<config::Demo>,
         dir: String,
         dry_run: bool,
     },
@@ -156,7 +157,7 @@ pub struct InitDemo {
 
 impl Answer {
     /// `init`'s answer to `plan` for `demo`.
-    pub fn init(demo: &init::Demo, plan: &init::Plan, dry_run: bool) -> Answer {
+    pub fn init(demo: &config::Demo, plan: &init::Plan, dry_run: bool) -> Answer {
         Answer::Init {
             changed: plan.changes(),
             dry_run,
