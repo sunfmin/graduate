@@ -86,13 +86,14 @@ pub enum Answer {
         ignored: usize,
         uncovered: usize,
     },
-    /// `parity`'s answer: every finding, and how many demo items, surface
-    /// items and catalog entries the map accounts for.
+    /// `parity`'s answer: every finding, how many demo items, surface
+    /// items and catalog entries the map accounts for, and each side's places.
     Parity {
         findings: Vec<parity::Found>,
         demo: usize,
         surface: usize,
         catalog: usize,
+        places: parity::Sides,
     },
     /// `coverage`'s answer: the product's commit, how many demo flows and
     /// screens are verified and declared, and each with what it lacks.

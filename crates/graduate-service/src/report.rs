@@ -22,8 +22,6 @@ fn account(dir: &Path) -> Result<Account, Fault> {
     Ok(Account {
         demo: read.config.demo,
         inventory: read.inventory,
-        parity: read.parity,
-        surface: read.surface,
         version: read.config.catalog,
         files,
         places,

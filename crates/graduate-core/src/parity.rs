@@ -428,14 +428,23 @@ pub fn check(parity: &Parity, against: &Against) -> Answer {
         }
         check_entry(side, id, entry, against, &mut named, &mut findings);
     }
-    let placed = |entries: &[(String, Entry)], id: &str| entries.iter().any(|(e, _)| e == id);
+    let mut places = Sides::default();
     for id in &demo {
-        if !placed(&parity.demo, id) {
+        let entry = entry_of(&parity.demo, id);
+        places.demo.count(entry);
+        if entry.is_none() {
             findings.push(no_place(Side::Demo, id));
         }
     }
     for id in &against.surface.items {
-        match (named.contains(id.as_str()), placed(&parity.product, id)) {
+        let entry = entry_of(&parity.product, id);
+        let is_named = named.contains(id.as_str());
+        if is_named {
+            places.product.to = places.product.to.saturating_add(1);
+        } else {
+            places.product.count(entry);
+        }
+        match (is_named, entry.is_some()) {
             (true, true) => findings.push(found(
                 Flaw::TwoPlaces,
                 id,
@@ -452,13 +461,18 @@ pub fn check(parity: &Parity, against: &Against) -> Answer {
     for entry in catalog::ENTRIES {
         let id = entry.id.as_ref();
         if entry.since > version {
+            places.catalog.count(None);
             findings.push(found(
                 Flaw::Unanswered,
                 id,
                 format!("{id} is in catalog version {}, past the version {version} the product answered", entry.since),
                 "answer it under `catalog:`, then raise `[catalog] version` in graduate/graduate.toml",
             ));
-        } else if !placed(&parity.catalog, id) {
+            continue;
+        }
+        let answered = entry_of(&parity.catalog, id);
+        places.catalog.count(answered);
+        if answered.is_none() {
             findings.push(no_place(Side::Catalog, id));
         }
     }
@@ -467,7 +481,61 @@ pub fn check(parity: &Parity, against: &Against) -> Answer {
         demo: demo.len(),
         surface: against.surface.items.len(),
         catalog: catalog::ENTRIES.len(),
+        places,
     }
+}
+
+/// The entry of `id` among `entries`, where it has one.
+fn entry_of<'a>(entries: &'a [(String, Entry)], id: &str) -> Option<&'a Entry> {
+    for (e, entry) in entries {
+        if e == id {
+            return Some(entry);
+        }
+    }
+    None
+}
+
+/// How many items of one side have each place, and how many none: an
+/// entry with two places counts as its first of `to:`, `dropped:`, `added:`
+/// and `later:`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Places {
+    pub to: usize,
+    pub dropped: usize,
+    pub added: usize,
+    pub later: usize,
+    pub none: usize,
+}
+
+impl Places {
+    /// Counts one more item at `place`.
+    fn count(&mut self, place: Option<&Entry>) {
+        let n = match place {
+            Some(e) if e.to.as_ref().is_some_and(|to| !to.is_empty()) => &mut self.to,
+            Some(e) if e.dropped => &mut self.dropped,
+            Some(e) if e.added => &mut self.added,
+            Some(e) if e.later.is_some() => &mut self.later,
+            _ => &mut self.none,
+        };
+        *n = n.saturating_add(1);
+    }
+
+    /// How many items the side has.
+    pub fn items(&self) -> usize {
+        [self.to, self.dropped, self.added, self.later, self.none]
+            .iter()
+            .fold(0, |sum, n| sum.saturating_add(*n))
+    }
+}
+
+/// The places of each side's items: each demo item, each surface item (one
+/// a `to:` names at `to`), each catalog entry (one past the version answered
+/// at `none`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Sides {
+    pub demo: Places,
+    pub product: Places,
+    pub catalog: Places,
 }
 
 /// The findings of one entry; each surface item its `to:` names goes in
@@ -723,6 +791,29 @@ mod tests {
             panic!("check answers parity");
         };
         assert_eq!((demo, surface, catalog), (2, 3, catalog::ENTRIES.len()));
+    }
+
+    #[test]
+    fn each_side_counts_its_places_a_named_surface_item_at_to() {
+        let places = |answer: Answer| match answer {
+            Answer::Parity { places, .. } => places,
+            _ => panic!("check answers parity"),
+        };
+        let at = |to, dropped, added, later, none| Places {
+            to,
+            dropped,
+            added,
+            later,
+            none,
+        };
+        let n = catalog::ENTRIES.len();
+        let whole = places(answer(WHOLE, Some(1), true));
+        assert_eq!(
+            (whole.demo, whole.product, whole.catalog),
+            (at(1, 1, 0, 0, 0), at(2, 0, 1, 0, 0), at(0, 0, 0, n, 0))
+        );
+        let unanswered = places(answer(WHOLE, Some(0), true));
+        assert_eq!(unanswered.catalog, at(0, 0, 0, 0, n));
     }
 
     #[test]
@@ -1002,6 +1093,7 @@ mod tests {
             demo: 0,
             surface: 0,
             catalog: 0,
+            places: Sides::default(),
         };
         let found = found(Flaw::Stale, "a/b", String::new(), "");
         assert_eq!(

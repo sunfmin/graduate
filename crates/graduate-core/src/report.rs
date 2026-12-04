@@ -1,9 +1,9 @@
 //! What `graduate report` decides: the one page of a product's account, its
 //! numbers each the answer of `inventory check`, `parity` or `coverage`, or
-//! counted from the files those read. The effect crate runs the three and
+//! the inventory's items counted by kind. The effect crate runs the three and
 //! writes the page; this module only decides.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
@@ -11,7 +11,7 @@ use crate::{
     Answer, catalog, coverage,
     init::Demo,
     inventory::{self, Inventory},
-    parity::{self, Entry, Parity, Surface},
+    parity::{self, Sides},
 };
 
 /// Where the page is written when `--out` is not given, under `--dir`:
@@ -23,8 +23,6 @@ pub const OUT: &str = ".work/report.html";
 pub struct Account {
     pub demo: Demo,
     pub inventory: Inventory,
-    pub parity: Parity,
-    pub surface: Surface,
     /// The `[catalog] version` the product answered.
     pub version: Option<u32>,
     /// `inventory check`'s answer.
@@ -59,45 +57,6 @@ impl Account {
             _ => &[],
         }
     }
-}
-
-/// How many items of one side have each place, and how many none.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Places {
-    pub to: usize,
-    pub dropped: usize,
-    pub added: usize,
-    pub later: usize,
-    pub none: usize,
-}
-
-impl Places {
-    /// Counts one more item at `place`.
-    fn count(&mut self, place: Option<&Entry>) {
-        let n = match place {
-            Some(e) if e.to.as_ref().is_some_and(|to| !to.is_empty()) => &mut self.to,
-            Some(e) if e.dropped => &mut self.dropped,
-            Some(e) if e.added => &mut self.added,
-            Some(e) if e.later.is_some() => &mut self.later,
-            _ => &mut self.none,
-        };
-        *n = n.saturating_add(1);
-    }
-
-    /// How many items the side has.
-    pub fn items(&self) -> usize {
-        [self.to, self.dropped, self.added, self.later, self.none]
-            .iter()
-            .fold(0, |sum, n| sum.saturating_add(*n))
-    }
-}
-
-/// The places of each side of the map.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Sides {
-    pub demo: Places,
-    pub product: Places,
-    pub catalog: Places,
 }
 
 /// The demo's files, as `inventory check` counts them.
@@ -138,7 +97,6 @@ pub struct Report {
 pub fn report(account: &Account) -> Report {
     let mut report = Report {
         catalog_version: account.version.unwrap_or(0),
-        places: places(account),
         ..Report::default()
     };
     if let Answer::Inventory {
@@ -155,7 +113,13 @@ pub fn report(account: &Account) -> Report {
         };
         report.findings.inventory = findings.len();
     }
-    report.findings.parity = account.gaps().len();
+    if let Answer::Parity {
+        findings, places, ..
+    } = &account.places
+    {
+        report.findings.parity = findings.len();
+        report.places = places.clone();
+    }
     if let Answer::Coverage {
         commit,
         verified,
@@ -169,14 +133,8 @@ pub fn report(account: &Account) -> Report {
             declared: *declared,
         };
     }
-    let ids: BTreeSet<&str> = account
-        .inventory
-        .items
-        .iter()
-        .map(|i| i.id.as_str())
-        .collect();
-    for id in ids {
-        let n = report.kinds.entry(kind(id).to_owned()).or_insert(0);
+    for item in &account.inventory.items {
+        let n = report.kinds.entry(kind(&item.id).to_owned()).or_insert(0);
         *n = n.saturating_add(1);
     }
     report
@@ -185,49 +143,6 @@ pub fn report(account: &Account) -> Report {
 /// The part of an id before `/`: an item's kind, a catalog entry's domain.
 pub fn kind(id: &str) -> &str {
     id.split_once('/').map_or(id, |(kind, _)| kind)
-}
-
-/// The places of each side's items: each demo item of the inventory, each
-/// surface item, each catalog entry, as `parity` counts them.
-fn places(account: &Account) -> Sides {
-    let map = &account.parity;
-    let entry = |entries: &'_ [(String, Entry)], id: &str| -> Option<Entry> {
-        entries
-            .iter()
-            .find(|(e, _)| e == id)
-            .map(|(_, e)| e.clone())
-    };
-    let mut sides = Sides::default();
-    let ids: BTreeSet<&str> = account
-        .inventory
-        .items
-        .iter()
-        .map(|i| i.id.as_str())
-        .collect();
-    for id in ids {
-        sides.demo.count(entry(&map.demo, id).as_ref());
-    }
-    let mut named = BTreeSet::new();
-    for (_, e) in map.demo.iter().chain(map.catalog.iter()) {
-        for name in e.to.iter().flatten() {
-            named.insert(name.split_once('#').map_or(name.as_str(), |(item, _)| item));
-        }
-    }
-    for id in &account.surface.items {
-        if named.contains(id.as_str()) {
-            sides.product.to = sides.product.to.saturating_add(1);
-        } else {
-            sides.product.count(entry(&map.product, id).as_ref());
-        }
-    }
-    let version = account.version.unwrap_or(0);
-    for e in catalog::ENTRIES {
-        let answered = (e.since <= version)
-            .then(|| entry(&map.catalog, &e.id))
-            .flatten();
-        sides.catalog.count(answered.as_ref());
-    }
-    sides
 }
 
 /// The page of `report`, with the declared items of `account`.
@@ -365,19 +280,8 @@ mod tests {
     use super::*;
     use crate::inventory::Item;
 
-    /// An account of two demo items, one placed `to:` a surface item and one
-    /// `dropped:`; a surface of that item and one with no place; and the
-    /// catalog's first entry `later:`.
+    /// An account of two demo items, and the three checks' answers.
     fn account() -> Account {
-        let first = catalog::ENTRIES.first().map(|e| e.id.to_string());
-        let map = format!(
-            "demo:\n  screen/plan:\n    to: [screen/WeekPlan#row]\n  flow/old:\n    dropped: gone\n    adr: docs/adr/1.md\ncatalog:\n  {}:\n    later: p#1\n",
-            first.unwrap_or_default()
-        );
-        let mut surface = Surface::default();
-        surface
-            .add_app(r#"{"screens": [{"name": "WeekPlan", "identifiers": ["row"]}, {"name": "Settings", "identifiers": []}]}"#)
-            .unwrap();
         let item = |id: &str| Item {
             id: id.to_owned(),
             evidence: Vec::new(),
@@ -387,8 +291,6 @@ mod tests {
             inventory: Inventory {
                 items: vec![item("screen/plan"), item("flow/old")],
             },
-            parity: Parity::read(&map).unwrap(),
-            surface,
             version: Some(1),
             files: Answer::Inventory {
                 findings: Vec::new(),
@@ -401,6 +303,7 @@ mod tests {
                 demo: 2,
                 surface: 2,
                 catalog: catalog::ENTRIES.len(),
+                places: Sides::default(),
             },
             coverage: Answer::Coverage {
                 commit: String::from("abc"),
@@ -412,23 +315,13 @@ mod tests {
     }
 
     #[test]
-    fn each_side_counts_its_places_and_sums_to_its_items() {
+    fn the_report_counts_the_inventory_by_kind_and_takes_the_checks_numbers() {
         let report = report(&account());
-        let places = |to, dropped, later, none| Places {
-            to,
-            dropped,
-            added: 0,
-            later,
-            none,
-        };
-        assert_eq!(report.places.demo, places(1, 1, 0, 0));
-        assert_eq!(report.places.product, places(1, 0, 0, 1));
-        let rest = catalog::ENTRIES.len().saturating_sub(1);
-        assert_eq!(report.places.catalog, places(0, 0, 1, rest));
         assert_eq!(
             report.kinds,
             BTreeMap::from([(String::from("flow"), 1), (String::from("screen"), 1)])
         );
+        assert_eq!((report.files.covered, report.coverage.verified), (3, 1));
     }
 
     #[test]

@@ -117,11 +117,12 @@ enum Command {
     /// ## What it answers
     ///
     /// ```json
-    /// {"findings": [{"code": "stale", "item": "screen/meal-plan", "message": "screen/meal-plan is `to:` screen/WeekPlan, which the product's surface does not have", "fix": "name what the product has: …"}], "demo": 40, "surface": 25, "catalog": 18}
+    /// {"findings": [{"code": "stale", "item": "screen/meal-plan", "message": "screen/meal-plan is `to:` screen/WeekPlan, which the product's surface does not have", "fix": "name what the product has: …"}], "demo": 40, "surface": 25, "catalog": 18, "places": {"demo": {"to": 37, "dropped": 1, "added": 0, "later": 1, "none": 1}, "product": {"to": 22, "dropped": 0, "added": 3, "later": 0, "none": 0}, "catalog": {"to": 2, "dropped": 0, "added": 0, "later": 10, "none": 6}}}
     /// ```
     ///
     /// - `findings`: each with its `code`, the `item` it is about (a demo item, a surface item or a catalog entry), `message` and `fix`; empty when all is well.
     /// - `demo`, `surface`, `catalog`: how many demo items, surface items and catalog entries it held to the map.
+    /// - `places`: each side's items by their place, `none` where they have none, so each side sums to its count above: a surface item a `to:` names counts as `to`, a catalog entry past `[catalog] version` as `none`, and an entry with two places as its first of `to`, `dropped`, `added` and `later`.
     ///
     /// It exits 0 with no findings and {const:FOUND} with any. The codes of its findings:
     ///
@@ -188,7 +189,7 @@ enum Command {
     /// - `commit`: the product's commit, as `graduate coverage` answers it.
     /// - `files`: the demo's files, as `graduate inventory check` counts them.
     /// - `kinds`: the inventory's items, by kind.
-    /// - `places`: each side's items by their place in `{const:PARITY}`, `none` where they have none; each side's sum is what `graduate parity` answers as `demo`, `surface` and `catalog`. A surface item a demo item's `to:` names counts as `to`; a catalog entry past `catalog_version` as `none`.
+    /// - `places`: each side's items by their place, as `graduate parity` answers them.
     /// - `catalog_version`: the `[catalog] version` the product answered, `0` where none.
     /// - `findings`: how many findings `graduate inventory check` and `graduate parity` answer.
     /// - `coverage`: `verified` and `declared`, as `graduate coverage` answers them.
