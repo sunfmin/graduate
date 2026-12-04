@@ -354,4 +354,40 @@ mod tests {
         assert!(page.contains("https://h/&lt;d&gt;"), "{page}");
         assert!(page.starts_with("<!DOCTYPE html>"));
     }
+
+    #[test]
+    fn a_declared_item_shows_its_lacks_escaped() {
+        let mut account = account();
+        account.coverage = Answer::Coverage {
+            commit: String::from("abc"),
+            verified: 0,
+            declared: 1,
+            items: vec![coverage::Covered {
+                item: String::from("flow/a&b"),
+                state: coverage::State::Declared,
+                lacks: vec![coverage::Missing {
+                    code: coverage::Lack::Unchecked,
+                    name: String::from("flow/a&b"),
+                    message: String::from("no \"check\" of <a&b>"),
+                    fix: String::new(),
+                }],
+            }],
+        };
+        let page = html(&report(&account), &account);
+        let shown = "<li><code>flow/a&amp;b</code>: no &quot;check&quot; of &lt;a&amp;b&gt;</li>";
+        assert!(page.contains(shown), "{shown} missing from {page}");
+    }
+
+    #[test]
+    fn a_check_that_refused_counts_nothing_of_its_own() {
+        let mut account = account();
+        let refused = || Answer::refused(Vec::new());
+        (account.files, account.places, account.coverage) = (refused(), refused(), refused());
+        assert!(account.file_findings().is_empty());
+        assert!(account.gaps().is_empty());
+        assert!(account.covered().is_empty());
+        let report = report(&account);
+        assert_eq!((report.files.covered, report.coverage.verified), (0, 0));
+        assert_eq!(report.kinds.values().sum::<usize>(), 2);
+    }
 }

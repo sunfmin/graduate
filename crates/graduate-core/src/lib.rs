@@ -47,7 +47,7 @@ pub struct Formats;
 pub struct Catalog;
 
 /// A command, as data: what the binary parsed, and the body of its HTTP call.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "command", rename_all = "snake_case")]
 pub enum Request {
     /// `graduate doctor`.
@@ -303,5 +303,34 @@ impl Answer {
             Answer::Parity { findings, .. } if !findings.is_empty() => ExitCode::FOUND,
             _ => ExitCode::ANSWERED,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_refusal_exits_with_the_code_of_its_class() {
+        let exits = |refusals: &[Refusal]| -> Vec<u8> {
+            refusals.iter().map(|r| r.exit_code().get()).collect()
+        };
+        assert_eq!(
+            exits(&[Refusal::Usage, Refusal::TrackerUnreachable]),
+            [2, 2]
+        );
+        assert_eq!(
+            exits(&[Refusal::DemoUnreachable, Refusal::SurfaceUnreadable]),
+            [3, 3]
+        );
+        assert_eq!(
+            exits(&[
+                Refusal::BadConfig,
+                Refusal::PinnedElsewhere,
+                Refusal::BadLedger
+            ]),
+            [4, 4, 4]
+        );
+        assert_eq!(exits(&[Refusal::Io]), [5]);
     }
 }
