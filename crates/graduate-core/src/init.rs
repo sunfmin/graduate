@@ -515,6 +515,17 @@ mod tests {
     }
 
     #[test]
+    fn a_config_with_a_second_inert_list_is_refused_naming_its_line() {
+        let text = format!(
+            "{}[coverage]\ninert = [\"docs/**\"]\ninert = [\"*.md\"]\n",
+            demo().config()
+        );
+        let fault = Config::read(&text).unwrap_err();
+        assert_eq!(fault.code, Refusal::BadConfig);
+        assert!(fault.message.contains("line 7"), "{}", fault.message);
+    }
+
+    #[test]
     fn a_config_with_a_second_commit_is_refused_naming_its_line() {
         let text = format!("{}commit = \"{}\"\n", demo().config(), "f".repeat(40));
         let fault = Config::read(&text).unwrap_err();
