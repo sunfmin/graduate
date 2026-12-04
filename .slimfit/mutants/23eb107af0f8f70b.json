@@ -1,0 +1,53 @@
+{
+  "tree": "08a54ddab0be657099b7bcd22e823222697dc080+2132a925e644d0e1",
+  "picker": "codex:01a240fe-d606-7150-a2f3-950849e1e894:default",
+  "author": "claude-code:37e83a89-ad93-5f49-8e69-04442b57549d:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/graduate-core/src/config.rs:135:38: replace match guard url.is_none() with true in Config::read",
+        "why": "The duplicate-key tests repeat commit and inert, so a second demo URL could silently overwrite the first.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-core/src/config.rs:204:40: replace || with && in url_is_plain",
+        "why": "An ordinary space would pass the URL check, while the separate quote and backslash cases would still be refused.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-service/src/lib.rs:199:19: replace match guard e.kind() == io::ErrorKind::NotFound with true in read",
+        "why": "The merged init test covers missing and readable files, so treating a config path that is a directory as missing could go unnoticed.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/graduate-core/src/inventory.rs:292:74: replace || with && in in_ledger",
+        "why": "The merged inventory test uses a clean trot path, so admitting a citation with a forbidden path component could go unnoticed.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/graduate-core/src/parity.rs:256:9: replace <impl std::fmt::Display for Issue>::fmt -> std::fmt::Result with Ok(Default::default())",
+        "why": "The merged parity test asserts finding codes and item IDs, so the finding message could lose its tracker issue reference.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/graduate-core/src/init.rs:544: a_config_with_a_second_commit_is_refused_naming_its_line",
+      "crates/graduate/tests/binary.rs:160: init_pins_the_demo_writes_the_empty_files_and_checks_the_demo_out",
+      "crates/graduate/tests/binary.rs:192: init_run_again_changes_nothing",
+      "crates/graduate/tests/binary.rs:222: init_without_a_demo_checks_the_pinned_demo_out_and_writes_no_file",
+      "crates/graduate/tests/binary.rs:370: inventory_check_of_a_whole_inventory_counts_the_files_and_exits_0",
+      "crates/graduate/tests/binary.rs:384: inventory_check_counts_lines_at_the_commit_and_exits_1_on_a_finding",
+      "crates/graduate/tests/binary.rs:434: inventory_check_of_a_product_not_initialised_is_refused_with_its_fix",
+      "crates/graduate/tests/binary.rs:514: parity_of_a_whole_map_counts_each_side_and_exits_0",
+      "crates/graduate/tests/binary.rs:526: parity_finds_a_closed_later_and_a_stale_to_and_exits_1"
+    ]
+  },
+  "added_lines": 254
+}

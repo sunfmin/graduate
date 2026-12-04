@@ -691,6 +691,24 @@ mod tests {
     }
 
     #[test]
+    fn only_trot_paths_inside_the_ledger_are_read() {
+        let mut items = String::from("items:\n  - id: flow/plan\n    evidence:\n");
+        for path in [
+            "trot/flows/plan/flow.js",
+            "trot/../a.swift",
+            "trot//x.js",
+            "apps/trot/x.js",
+        ] {
+            items.push_str(&format!("      - trot: {path}\n"));
+        }
+        let inventory = Inventory::read(&items).unwrap();
+        assert_eq!(
+            inventory.to_read().1.into_iter().collect::<Vec<_>>(),
+            ["trot/flows/plan/flow.js"]
+        );
+    }
+
+    #[test]
     fn a_second_item_of_one_id_is_a_duplicate_id() {
         let items = "  - id: rule/servings\n    evidence: [a.swift]\n  - id: rule/servings\n    evidence: [a.swift:1]\n";
         assert_eq!(
