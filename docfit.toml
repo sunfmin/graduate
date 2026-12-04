@@ -1,5 +1,10 @@
+# Markdown that is not a document: the help the binary embeds.
+ignore = ["crates/*/src/help/*.md"]
+
 # This repo's documents, each under its kind (`docfit check --help`).
 [documents]
 "CLAUDE.md" = "agent"
 "README.md" = "readme"
+"GLOSSARY.md" = "glossary"
+"docs/adr/*.md" = "adr"
 "skills/graduate/SKILL.md" = "skill"
