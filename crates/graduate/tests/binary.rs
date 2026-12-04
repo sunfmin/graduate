@@ -156,11 +156,19 @@ fn files(product: &std::path::Path) -> Vec<(String, String)> {
     out
 }
 
+/// `graduate init` with no `--demo`, in `product`.
+fn init_pinned(product: &std::path::Path) -> Command {
+    let mut command = isolated(binary(&["init"]), product);
+    command.arg("--dir").arg(product);
+    command
+}
+
 #[test]
-fn init_pins_the_demo_writes_the_empty_files_and_checks_the_demo_out() {
+fn init_pins_the_demo_run_again_changes_nothing_and_without_a_demo_checks_the_pin_out() {
+    // First run: pins the demo, writes the empty files, checks the demo out.
     let (demo, product, commit) = demo_and_product("init");
     let (answer, code) = run(init(&demo, &commit, &product));
-    assert_eq!(code, 0, "{answer}");
+    assert_eq!(code, 0, "first init: {answer}");
     let checkout = format!(".work/demo/{commit}");
     assert_eq!(
         answer,
@@ -170,28 +178,32 @@ fn init_pins_the_demo_writes_the_empty_files_and_checks_the_demo_out() {
             "wrote": ["graduate/graduate.toml", "graduate/inventory/demo.yaml", "graduate/parity.yaml", "graduate/ignore.yaml", ".gitignore"],
             "fetched": true,
             "demo": {"url": demo.display().to_string(), "commit": commit, "checkout": checkout},
-        })
+        }),
+        "first init's answer"
     );
     let config = std::fs::read_to_string(product.join("graduate/graduate.toml")).unwrap();
     let pinned = format!("url = \"{}\"\ncommit = \"{commit}\"\n", demo.display());
-    assert!(config.contains(&pinned), "{config}");
+    assert!(config.contains(&pinned), "first init pins: {config}");
     assert_eq!(
         git(&product.join(&checkout), &["rev-parse", "HEAD"]),
-        commit
+        commit,
+        "first init checks the commit out"
     );
-    assert!(product.join(&checkout).join("App.swift").is_file());
+    assert!(
+        product.join(&checkout).join("App.swift").is_file(),
+        "first init checks the demo's files out"
+    );
     // git ignores the checkout: nothing under .work is untracked.
     let status = git(
         &product,
         &["status", "--porcelain", "--untracked-files=all"],
     );
-    assert!(!status.contains(".work"), "{status}");
-}
+    assert!(
+        !status.contains(".work"),
+        "first init ignores .work: {status}"
+    );
 
-#[test]
-fn init_run_again_changes_nothing() {
-    let (demo, product, commit) = demo_and_product("again");
-    assert_eq!(run(init(&demo, &commit, &product)).1, 0);
+    // Run again: changes nothing.
     let before = files(&product);
     let (answer, code) = run(init(&demo, &commit, &product));
     assert_eq!(
@@ -206,27 +218,17 @@ fn init_run_again_changes_nothing() {
             serde_json::json!([]),
             serde_json::json!(false),
             0
-        )
+        ),
+        "init run again"
     );
-    assert_eq!(files(&product), before);
-}
+    assert_eq!(files(&product), before, "init run again writes no file");
 
-/// `graduate init` with no `--demo`, in `product`.
-fn init_pinned(product: &std::path::Path) -> Command {
-    let mut command = isolated(binary(&["init"]), product);
-    command.arg("--dir").arg(product);
-    command
-}
-
-#[test]
-fn init_without_a_demo_checks_the_pinned_demo_out_and_writes_no_file() {
-    let (demo, product, commit) = demo_and_product("pinned");
-    assert_eq!(run(init(&demo, &commit, &product)).1, 0);
+    // Without --demo: checks the pinned demo out again and writes no file.
     std::fs::remove_dir_all(product.join(".work")).unwrap();
     std::fs::remove_file(product.join("graduate/parity.yaml")).unwrap();
     let before = files(&product);
     let (answer, code) = run(init_pinned(&product));
-    assert_eq!(code, 0, "{answer}");
+    assert_eq!(code, 0, "init without a demo: {answer}");
     assert_eq!(
         (
             answer["changed"].clone(),
@@ -239,22 +241,21 @@ fn init_without_a_demo_checks_the_pinned_demo_out_and_writes_no_file() {
             serde_json::json!([]),
             serde_json::json!(true),
             serde_json::json!(commit)
-        )
+        ),
+        "init without a demo"
     );
-    let head = git(
-        &product.join(format!(".work/demo/{commit}")),
-        &["rev-parse", "HEAD"],
-    );
-    assert_eq!(head, commit);
+    let head = git(&product.join(&checkout), &["rev-parse", "HEAD"]);
+    assert_eq!(head, commit, "init without a demo checks the pin out");
     let after: Vec<_> = files(&product)
         .into_iter()
         .filter(|(path, _)| !path.starts_with(".work"))
         .collect();
-    assert_eq!(after, before);
+    assert_eq!(after, before, "init without a demo writes no file");
     let (answer, code) = run(init_pinned(&product));
     assert_eq!(
         (answer["changed"].clone(), code),
-        (serde_json::json!(false), 0)
+        (serde_json::json!(false), 0),
+        "init without a demo, run again"
     );
 }
 
@@ -367,7 +368,8 @@ fn product_with(name: &str, items: &str, ignore: &str) -> std::path::PathBuf {
 }
 
 #[test]
-fn inventory_check_of_a_whole_inventory_counts_the_files_and_exits_0() {
+fn inventory_check_of_a_whole_inventory_exits_0_and_counts_lines_at_the_commit_exiting_1_on_a_finding()
+ {
     let items = "items:\n  - id: screen/plan\n    what: The plan.\n    evidence:\n      - ui/Plan.swift:1-3\n      - App.swift:1\n      - trot: trot/flows/plan/flow.js\n";
     let ignore = "ignore:\n  - glob: notes/**\n    why: Notes, not the app.\n";
     let product = product_with("check", items, ignore);
@@ -376,17 +378,16 @@ fn inventory_check_of_a_whole_inventory_counts_the_files_and_exits_0() {
         (
             serde_json::json!({"findings": [], "covered": 2, "ignored": 1, "uncovered": 0}),
             0
-        )
+        ),
+        "a whole inventory"
     );
-}
 
-#[test]
-fn inventory_check_counts_lines_at_the_commit_and_exits_1_on_a_finding() {
     // Line 4 is in the working tree's copy only: at the commit the file has 3.
     let items = "items:\n  - id: screen/plan\n    evidence: [ui/Plan.swift:2-4]\n";
-    let product = product_with("lines", items, "ignore: []\n");
+    std::fs::write(product.join("graduate/inventory/demo.yaml"), items).unwrap();
+    std::fs::write(product.join("graduate/ignore.yaml"), "ignore: []\n").unwrap();
     let (answer, code) = run(check(&product));
-    assert_eq!(code, 1, "{answer}");
+    assert_eq!(code, 1, "an inventory with a finding: {answer}");
     let found: Vec<_> = answer["findings"]
         .as_array()
         .unwrap()
@@ -411,7 +412,8 @@ fn inventory_check_counts_lines_at_the_commit_and_exits_1_on_a_finding() {
                 serde_json::Value::Null,
                 serde_json::json!("notes/a.md")
             ),
-        ]
+        ],
+        "an inventory with a finding finds each",
     );
     assert!(
         answer["findings"][0]["message"]
@@ -426,7 +428,8 @@ fn inventory_check_counts_lines_at_the_commit_and_exits_1_on_a_finding() {
             &serde_json::json!(1),
             &serde_json::json!(0),
             &serde_json::json!(2)
-        )
+        ),
+        "an inventory with a finding counts each",
     );
 }
 
@@ -511,20 +514,17 @@ fn parity(product: &std::path::Path, tracker: &std::path::Path) -> Command {
 }
 
 #[test]
-fn parity_of_a_whole_map_counts_each_side_and_exits_0() {
+fn parity_of_a_whole_map_exits_0_and_finds_a_closed_later_and_a_stale_to_exiting_1() {
     let (product, tracker) = parity_product("parity-whole");
     let (answer, code) = run(parity(&product, &tracker));
-    assert_eq!(code, 0, "{answer}");
-    assert_eq!(answer["findings"], serde_json::json!([]));
+    assert_eq!(code, 0, "a whole map: {answer}");
+    assert_eq!(answer["findings"], serde_json::json!([]), "a whole map");
     assert_eq!(
         (answer["demo"].clone(), answer["surface"].clone()),
-        (serde_json::json!(1), serde_json::json!(2))
+        (serde_json::json!(1), serde_json::json!(2)),
+        "a whole map counts each side"
     );
-}
 
-#[test]
-fn parity_finds_a_closed_later_and_a_stale_to_and_exits_1() {
-    let (product, tracker) = parity_product("parity-found");
     let map = product.join("graduate/parity.yaml");
     let text = std::fs::read_to_string(&map).unwrap();
     let text = text
@@ -532,7 +532,10 @@ fn parity_finds_a_closed_later_and_a_stale_to_and_exits_1() {
         .replacen("later: product#1", "later: product#2", 1);
     std::fs::write(&map, text).unwrap();
     let (answer, code) = run(parity(&product, &tracker));
-    assert_eq!(code, 1, "{answer}");
+    assert_eq!(
+        code, 1,
+        "a map with a closed later and a stale to: {answer}"
+    );
     let codes: Vec<_> = answer["findings"]
         .as_array()
         .unwrap()
@@ -551,7 +554,8 @@ fn parity_finds_a_closed_later_and_a_stale_to_and_exits_1() {
             expect("stale", "screen/plan"),
             expect("no_issue", "flow/swap-meal"),
             expect("no_place", "endpoint/meal/list"),
-        ]
+        ],
+        "a map with a closed later and a stale to finds each",
     );
 }
 
