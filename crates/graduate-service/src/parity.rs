@@ -50,17 +50,15 @@ pub fn check(dir: &Path) -> Result<Answer, Fault> {
     Ok(parity::check(&parity, &against))
 }
 
+/// What reads a command's answer into the surface.
+type Add = fn(&mut Surface, &str) -> Result<(), String>;
+
 /// The surface: the server's OpenAPI and the app's inventory, each from
 /// the command `[surface]` names where it names one, and the flows of the
 /// product's trot ledger.
 fn surface(dir: &Path, sources: &init::Sources) -> Result<Surface, Fault> {
     let mut surface = Surface::default();
-    let commands: [(
-        &str,
-        &Option<String>,
-        &str,
-        fn(&mut Surface, &str) -> Result<(), String>,
-    ); 2] = [
+    let commands: [(&str, &Option<String>, &str, Add); 2] = [
         ("server", &sources.server, "OpenAPI", Surface::add_openapi),
         ("app", &sources.app, "inventory", Surface::add_app),
     ];
