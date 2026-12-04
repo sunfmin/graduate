@@ -51,20 +51,14 @@ pub fn blob(dir: &Path, commit: &str, path: &str) -> Result<Vec<u8>, String> {
     bytes(git_in(dir).args(["cat-file", "blob", &format!("{commit}:{path}")]))
 }
 
-/// Whether `commit` is `head` or an ancestor of it in the checkout `dir`;
-/// `false` too where the checkout has no such commit.
-pub fn is_ancestor(dir: &Path, commit: &str, head: &str) -> bool {
-    git_in(dir)
-        .args(["merge-base", "--is-ancestor", commit, head])
-        .output()
-        .is_ok_and(|output| output.status.success())
-}
-
-/// The paths changed from `from` to `to` in the checkout `dir`, as git
-/// names them from its top.
-pub fn changed(dir: &Path, from: &str, to: &str) -> Result<Vec<String>, String> {
-    let listed = bytes(git_in(dir).args(["diff", "--name-only", "--no-renames", "-z", from, to]))?;
-    Ok(names(&listed))
+/// The paths changed from `commit` to `head` in the checkout `dir`, as git
+/// names them from its top: `None` where `commit` is neither `head` nor an
+/// ancestor of it, or no commit the checkout has.
+pub fn changed_since(dir: &Path, commit: &str, head: &str) -> Option<Vec<String>> {
+    in_dir(dir, &["merge-base", "--is-ancestor", commit, head]).ok()?;
+    let listed =
+        bytes(git_in(dir).args(["diff", "--name-only", "--no-renames", "-z", commit, head]));
+    listed.ok().map(|listed| names(&listed))
 }
 
 /// Runs `git -C dir <args>`.

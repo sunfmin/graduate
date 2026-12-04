@@ -138,24 +138,14 @@ fn last_checked(meta: &str) -> Result<Option<String>, String> {
     Ok(commit.cloned())
 }
 
-/// How a check's commit stands to the product's.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Since {
-    /// It is the product's commit.
-    Head,
-    /// It is an ancestor of the product's commit; the paths changed since.
-    Changed(Vec<String>),
-    /// It is no ancestor of the product's commit, or no commit it has.
-    Apart,
-}
-
 /// What the effect crate read for `check`: the product's commit, each
-/// trot flow named that has a check, and how each check's commit stands.
+/// trot flow named that has a check, and for each check's commit that the
+/// product's is or descends from, the paths changed since.
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct Seen {
     pub head: String,
     pub checks: BTreeMap<String, Check>,
-    pub since: BTreeMap<String, Since>,
+    pub since: BTreeMap<String, Vec<String>>,
 }
 
 /// The demo items `coverage` holds to account: each `flow/` or `screen/`
@@ -279,15 +269,11 @@ fn flow_lacks(to: &[String], seen: &Seen, inert: &[GlobMatcher]) -> Vec<Missing>
 /// Why a check on `commit` is old, where it is: the product does not
 /// descend from it, or paths no glob of `inert` matches changed since.
 fn old(commit: &str, seen: &Seen, inert: &[GlobMatcher]) -> Option<String> {
-    let paths = match seen.since.get(commit) {
-        Some(Since::Head) => return None,
-        Some(Since::Changed(paths)) => paths,
-        Some(Since::Apart) | None => {
-            return Some(format!(
-                "the product's {} does not descend from it",
-                seen.head
-            ));
-        }
+    let Some(paths) = seen.since.get(commit) else {
+        return Some(format!(
+            "the product's {} does not descend from it",
+            seen.head
+        ));
     };
     let changed: Vec<&String> = paths
         .iter()
@@ -386,12 +372,11 @@ mod tests {
             let check = Check::read(&meta(commit), Some(evidence)).unwrap();
             seen.checks.insert(String::from("swap-meal"), check);
         }
-        seen.since.insert(HEAD.to_owned(), Since::Head);
+        seen.since.insert(HEAD.to_owned(), Vec::new());
         seen.since.insert(
             OLD.to_owned(),
-            Since::Changed(changed.iter().map(|p| (*p).to_owned()).collect()),
+            changed.iter().map(|p| (*p).to_owned()).collect(),
         );
-        seen.since.insert(ELSE.to_owned(), Since::Apart);
         seen
     }
 

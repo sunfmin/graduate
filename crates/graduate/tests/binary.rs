@@ -627,6 +627,25 @@ fn coverage_verifies_a_green_check_whose_ledger_alone_was_committed_since() {
         flow(&product),
         (state("declared"), vec![String::from("red")])
     );
+    record_check(&product, &ledger, &"f".repeat(40), true);
+    assert_eq!(
+        flow(&product),
+        (state("declared"), vec![String::from("old")])
+    );
+}
+
+#[test]
+fn coverage_of_a_ledger_that_does_not_read_is_refused_and_exits_4() {
+    let (product, _, ledger) = coverage_product("coverage-badledger");
+    std::fs::write(ledger.join("meta.json"), "{").unwrap();
+    let mut command = binary(&["coverage", "--dir"]);
+    command.arg(&product);
+    let (answer, code) = run(command);
+    assert_eq!(
+        (answer["faults"][0]["code"].clone(), code),
+        (serde_json::json!("bad_ledger"), 4),
+        "{answer}"
+    );
 }
 
 #[test]

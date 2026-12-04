@@ -7,7 +7,7 @@ use std::path::Path;
 
 use graduate_core::{
     Answer, Fault, Refusal,
-    coverage::{self, Check, EVIDENCE, META, Seen, Since},
+    coverage::{self, Check, EVIDENCE, META, Seen},
     init::{self, Config},
     parity::{FLOWS, Parity},
 };
@@ -48,34 +48,11 @@ pub fn check(dir: &Path) -> Result<Answer, Fault> {
             ),
         })?;
         if let Some(commit) = check.commit.as_deref()
-            && !seen.since.contains_key(commit)
+            && let Some(paths) = git::changed_since(dir, commit, &seen.head)
         {
-            let since = since(dir, commit, &seen.head)?;
-            seen.since.insert(commit.to_owned(), since);
+            seen.since.insert(commit.to_owned(), paths);
         }
         seen.checks.insert(flow.to_owned(), check);
     }
     Ok(coverage::check(&parity, &surface, &config.inert, &seen))
-}
-
-/// How `commit` stands to the product's `head`.
-fn since(dir: &Path, commit: &str, head: &str) -> Result<Since, Fault> {
-    if commit == head {
-        return Ok(Since::Head);
-    }
-    if !git::is_ancestor(dir, commit, head) {
-        return Ok(Since::Apart);
-    }
-    git::changed(dir, commit, head)
-        .map(Since::Changed)
-        .map_err(|why| Fault {
-            code: Refusal::Io,
-            message: format!(
-                "git could not diff {commit} to {head} in {}: {why}",
-                dir.display()
-            ),
-            fix: String::from(
-                "make the product's repository readable by git, then run the command again",
-            ),
-        })
 }
