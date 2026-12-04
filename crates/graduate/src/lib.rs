@@ -13,22 +13,16 @@ use clap::{CommandFactory, FromArgMatches, Parser, Subcommand, error::ErrorKind}
 
 // Apart from the imports above, so its place does not hang on the name.
 use graduate_core::{
-    Answer, Catalog, ExitCode as Exit, Formats, Model, Refusal, Request, catalog, coverage, init,
+    Answer, Catalog, ExitCode as Exit, Formats, Model, Refusal, Request, VERSION, catalog,
+    coverage, init,
     inventory::{self, Flaw, Kind},
-    parity,
+    next, parity, report,
 };
 #[cfg(feature = "local")]
 use graduate_service as service;
 
 #[cfg(not(feature = "local"))]
 compile_error!("no transport: build with the feature `local`");
-
-/// What `--version` says: the release `packaging/release.sh` stamps,
-/// `GRADUATE_RELEASE`, else Cargo.toml's version.
-const VERSION: &str = match option_env!("GRADUATE_RELEASE") {
-    Some(release) => release,
-    None => env!("CARGO_PKG_VERSION"),
-};
 
 /// graduate: holds a product to account for the demo it graduates from, so every thing the demo does is taken over, dropped by a decision, or owed by an issue.
 ///
@@ -123,11 +117,12 @@ enum Command {
     /// ## What it answers
     ///
     /// ```json
-    /// {"findings": [{"code": "stale", "item": "screen/meal-plan", "message": "screen/meal-plan is `to:` screen/WeekPlan, which the product's surface does not have", "fix": "name what the product has: …"}], "demo": 40, "surface": 25, "catalog": 18}
+    /// {"findings": [{"code": "stale", "item": "screen/meal-plan", "message": "screen/meal-plan is `to:` screen/WeekPlan, which the product's surface does not have", "fix": "name what the product has: …"}], "demo": 40, "surface": 25, "catalog": 18, "places": {"demo": {"to": 37, "dropped": 1, "added": 0, "later": 1, "none": 1}, "product": {"to": 22, "dropped": 0, "added": 3, "later": 0, "none": 0}, "catalog": {"to": 2, "dropped": 0, "added": 0, "later": 10, "none": 6}}}
     /// ```
     ///
     /// - `findings`: each with its `code`, the `item` it is about (a demo item, a surface item or a catalog entry), `message` and `fix`; empty when all is well.
     /// - `demo`, `surface`, `catalog`: how many demo items, surface items and catalog entries it held to the map.
+    /// - `places`: each side's items by their place, `none` where they have none, so each side sums to its count above: a surface item a `to:` names counts as `to`, a catalog entry past `[catalog] version` as `none`, and an entry with two places as its first of `to`, `dropped`, `added` and `later`.
     ///
     /// It exits 0 with no findings and {const:FOUND} with any. The codes of its findings:
     ///
@@ -179,6 +174,68 @@ enum Command {
         /// The product's repository, at its top.
         #[arg(long, default_value = ".", verbatim_doc_comment)]
         dir: String,
+    },
+    /// Writes one page of the product's account, and answers its numbers.
+    ///
+    /// Run it whenever you want to see how far the product has come. It runs `graduate inventory check`, `graduate parity` and `graduate coverage` in `--dir`, reading what each reads (the surface and the tracker asked once), and is refused where any of them is. It writes the page, one HTML file that fetches nothing, to `--out`, `{const:REPORT_OUT}` under `--dir` where not given; nothing else.
+    ///
+    /// ## What it answers
+    ///
+    /// ```json
+    /// {"out": "./{const:REPORT_OUT}", "commit": "9f84ebdc82bb8e4c08e36a6cd2c4c767d6d125e6", "files": {"covered": 90, "ignored": 1764, "uncovered": 1}, "kinds": {"flow": 4, "screen": 12}, "places": {"demo": {"to": 14, "dropped": 1, "added": 0, "later": 1, "none": 0}, "product": {"to": 20, "dropped": 0, "added": 3, "later": 0, "none": 2}, "catalog": {"to": 2, "dropped": 0, "added": 0, "later": 10, "none": 6}}, "catalog_version": 1, "findings": {"inventory": 1, "parity": 2}, "coverage": {"verified": 3, "declared": 1}}
+    /// ```
+    ///
+    /// - `out`: the page it wrote.
+    /// - `commit`: the product's commit, as `graduate coverage` answers it.
+    /// - `files`: the demo's files, as `graduate inventory check` counts them.
+    /// - `kinds`: the inventory's items, by kind.
+    /// - `places`: each side's items by their place, as `graduate parity` answers them.
+    /// - `catalog_version`: the `[catalog] version` the product answered, `0` where none.
+    /// - `findings`: how many findings `graduate inventory check` and `graduate parity` answer.
+    /// - `coverage`: `verified` and `declared`, as `graduate coverage` answers them.
+    ///
+    /// It exits 0 whatever it finds.
+    #[command(next_help_heading = "Run by the agent", verbatim_doc_comment)]
+    Report {
+        /// The product's repository, at its top.
+        #[arg(long, default_value = ".", verbatim_doc_comment)]
+        dir: String,
+        /// The page to write; `{const:REPORT_OUT}` under `--dir` where not given.
+        #[arg(long, verbatim_doc_comment)]
+        out: Option<String>,
+    },
+    /// Answers each gap as a task, in the form factorium's idle runs file; graduate never files one itself.
+    ///
+    /// Without `--all` it answers the first task only. It reads what `graduate report` reads, and writes nothing. In the product's `factorium.toml`, `[idle]` runs it beside the fits, which file each task as an issue:
+    ///
+    /// ```text
+    /// [idle]
+    /// tasks = "graduate --version && graduate next --all"
+    /// ```
+    ///
+    /// A task is one change that lands alone. Its kinds, in the order answered:
+    ///
+    /// {table:task_kind}
+    ///
+    /// ## What it answers
+    ///
+    /// ```json
+    /// {"by": "graduate 0.1.0", "tasks": [{"kind": "declared", "summary": "write the trot flow that walks flow/swap and run it green on the product", "files": ["{const:FLOWS}/swap-meal/"], "evidence": ["flow/swap-meal has no check recorded"], "steps": "run the trot flow {const:FLOWS}/swap-meal/ on the product as it is now, and commit its ledger; then run `graduate coverage` and commit", "accept": "`graduate coverage` answers flow/swap verified"}], "counts": {"uncovered": 0, "unplaced": 0, "declared": 1, "closed-later": 0}, "next": "do each task by its steps, then check its accept and commit"}
+    /// ```
+    ///
+    /// - `by`: the graduate that answered.
+    /// - `tasks` (with `--all`), else `task`, the first or `null`: each with its `kind`, `summary`, the product's `files` it changes, the `evidence` it answers (each finding's message), its `steps` and its `accept`. Empty where there is no gap.
+    /// - `counts`: how many tasks of each kind.
+    /// - `next`: what to do.
+    ///
+    /// It exits 0 whatever it finds.
+    #[command(next_help_heading = "Run by the agent", verbatim_doc_comment)]
+    Next {
+        /// The product's repository, at its top.
+        #[arg(long, default_value = ".", verbatim_doc_comment)]
+        dir: String,
+        #[command(flatten)]
+        all: agent_help::All,
     },
     /// Shows one topic of this manual, or all of it.
     ///
@@ -237,6 +294,7 @@ fn help() -> Help {
         .table::<parity::Flaw>("parity_flaw")
         .table::<Kind>("kind")
         .table::<coverage::Lack>("coverage_lack")
+        .table::<next::TaskKind>("task_kind")
         .topic::<Model>()
         .topic::<Formats>()
         .topic::<Catalog>()
@@ -254,6 +312,7 @@ fn help() -> Help {
         .constant("EVIDENCE", coverage::EVIDENCE)
         .constant("ALWAYS_INERT", coverage::ALWAYS_INERT.join("` and `"))
         .constant("CATALOG_VERSION", catalog::VERSION)
+        .constant("REPORT_OUT", report::OUT)
 }
 
 /// What the binary prints: Markdown help, or one JSON answer.
@@ -327,6 +386,8 @@ fn run(args: impl IntoIterator<Item = OsString>) -> Printed {
         Command::Inventory(InventoryCommand::Check { dir }) => Request::InventoryCheck { dir },
         Command::Parity { dir } => Request::Parity { dir },
         Command::Coverage { dir } => Request::Coverage { dir },
+        Command::Report { dir, out } => Request::Report { dir, out },
+        Command::Next { dir, all } => Request::Next { dir, all: all.all },
     };
     Printed::Answer(transport(request))
 }

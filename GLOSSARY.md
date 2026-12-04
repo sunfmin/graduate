@@ -46,3 +46,7 @@ _Avoid_: finding, diff
 
 **verified / declared**:
 A flow's `to:` is verified once each trot flow it names last passed on the product as it is now, a screen's once the app's inventory has each screen and identifier it names; declared until then. `graduate coverage` answers which.
+
+**task**:
+A gap as `graduate next` answers it: one change that lands alone, in the form factorium's idle runs file, which files it as an issue.
+_Avoid_: ticket, todo

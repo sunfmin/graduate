@@ -9,7 +9,7 @@ use graduate_core::{
     Answer, Fault, Refusal,
     coverage::{self, Check, EVIDENCE, META, Seen},
     init::{self, Config},
-    parity::{FLOWS, Parity},
+    parity::{FLOWS, Parity, Surface},
 };
 
 use crate::{git, initialised, parity::surface, product, read};
@@ -21,6 +21,17 @@ pub fn check(dir: &Path) -> Result<Answer, Fault> {
     let config = Config::read(&initialised(dir, init::CONFIG)?)?;
     let parity = Parity::read(&initialised(dir, init::PARITY)?)?;
     let surface = surface(dir, &config.surface)?;
+    checked(dir, &config, &parity, &surface)
+}
+
+/// `graduate coverage` of what was read already: reads the product's
+/// commit and each trot flow's last check.
+pub(crate) fn checked(
+    dir: &Path,
+    config: &Config,
+    parity: &Parity,
+    surface: &Surface,
+) -> Result<Answer, Fault> {
     let Some(head) = git::head(dir) else {
         return Err(Fault {
             code: Refusal::NoCommit,
@@ -34,7 +45,7 @@ pub fn check(dir: &Path) -> Result<Answer, Fault> {
         head,
         ..Seen::default()
     };
-    for flow in coverage::to_read(&parity) {
+    for flow in coverage::to_read(parity) {
         let ledger = dir.join(FLOWS).join(flow);
         let Some(meta) = read(&ledger.join(META))? else {
             continue;
@@ -51,5 +62,5 @@ pub fn check(dir: &Path) -> Result<Answer, Fault> {
         check.since = (check.commit.as_deref()).and_then(|c| git::changed_since(dir, c, head));
         seen.checks.insert(flow.to_owned(), check);
     }
-    Ok(coverage::check(&parity, &surface, &config.inert, &seen))
+    Ok(coverage::check(parity, surface, &config.inert, &seen))
 }

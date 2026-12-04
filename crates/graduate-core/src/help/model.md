@@ -39,4 +39,4 @@ A `to:` names what exists, not what works. A `flow`'s `to:` is **verified** when
 
 ## Who acts
 
-graduate never files an issue. It answers each gap as a task, in the form factorium's idle runs file, and asks factorium for the state of each `later:` issue.
+graduate never files an issue. `graduate next --all` answers each gap as a task, in the form factorium's idle runs file, and graduate asks factorium for the state of each `later:` issue. `graduate report` writes the whole account on one page.

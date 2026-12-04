@@ -18,9 +18,38 @@ use graduate_core::{
 
 use crate::{initialised, io_fault, product};
 
-/// `graduate parity`: reads the pin, the inventory and the map, reads the
-/// surface from the product, and asks the tracker of each `later:`.
+/// What `graduate parity` reads of a product: the pin, the inventory, the
+/// map, the surface, and what it looked for and asked.
+pub(crate) struct Read {
+    pub config: Config,
+    pub inventory: Inventory,
+    pub parity: Parity,
+    pub surface: Surface,
+    seen: Seen,
+}
+
+impl Read {
+    /// `parity`'s answer to what was read.
+    pub fn check(&self) -> Answer {
+        let demo: Vec<String> = self.inventory.items.iter().map(|i| i.id.clone()).collect();
+        let against = Against {
+            demo: &demo,
+            surface: &self.surface,
+            version: self.config.catalog,
+            seen: &self.seen,
+        };
+        parity::check(&self.parity, &against)
+    }
+}
+
+/// `graduate parity`: reads the product, then asks the pure crate.
 pub fn check(dir: &Path) -> Result<Answer, Fault> {
+    Ok(read(dir)?.check())
+}
+
+/// Reads the pin, the inventory and the map, reads the surface from the
+/// product, looks for each `adr:`, and asks the tracker of each `later:`.
+pub(crate) fn read(dir: &Path) -> Result<Read, Fault> {
     product(dir)?;
     let config = Config::read(&initialised(dir, init::CONFIG)?)?;
     let inventory = Inventory::read(&initialised(dir, init::INVENTORY)?)?;
@@ -40,14 +69,13 @@ pub fn check(dir: &Path) -> Result<Answer, Fault> {
         let state = ask(&tracker, &issue)?;
         seen.issues.insert(issue, state);
     }
-    let demo: Vec<String> = inventory.items.into_iter().map(|item| item.id).collect();
-    let against = Against {
-        demo: &demo,
-        surface: &surface,
-        version: config.catalog,
-        seen: &seen,
-    };
-    Ok(parity::check(&parity, &against))
+    Ok(Read {
+        config,
+        inventory,
+        parity,
+        surface,
+        seen,
+    })
 }
 
 /// What reads a command's answer into the surface.

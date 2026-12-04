@@ -13,10 +13,20 @@ pub mod catalog;
 pub mod coverage;
 pub mod init;
 pub mod inventory;
+pub mod next;
 pub mod parity;
+pub mod report;
 
 /// The binary's name, as its messages write it.
 pub const BINARY: &str = "graduate";
+
+/// What `--version` says, and `next` answers as `by`: the release
+/// `packaging/release.sh` stamps, `GRADUATE_RELEASE`, else Cargo.toml's
+/// version.
+pub const VERSION: &str = match option_env!("GRADUATE_RELEASE") {
+    Some(release) => release,
+    None => env!("CARGO_PKG_VERSION"),
+};
 
 agent_help::binary!(BINARY);
 
@@ -56,6 +66,11 @@ pub enum Request {
     Parity { dir: String },
     /// `graduate coverage`: the product's directory.
     Coverage { dir: String },
+    /// `graduate report`: the product's directory, and the page to write,
+    /// `report::OUT` under it where not given.
+    Report { dir: String, out: Option<String> },
+    /// `graduate next`: the product's directory, and whether every task.
+    Next { dir: String, all: bool },
 }
 
 /// What a command answers: the one JSON object it prints.
@@ -71,13 +86,14 @@ pub enum Answer {
         ignored: usize,
         uncovered: usize,
     },
-    /// `parity`'s answer: every finding, and how many demo items, surface
-    /// items and catalog entries the map accounts for.
+    /// `parity`'s answer: every finding, how many demo items, surface
+    /// items and catalog entries the map accounts for, and each side's places.
     Parity {
         findings: Vec<parity::Found>,
         demo: usize,
         surface: usize,
         catalog: usize,
+        places: parity::Sides,
     },
     /// `coverage`'s answer: the product's commit, how many demo flows and
     /// screens are verified and declared, and each with what it lacks.
@@ -86,6 +102,27 @@ pub enum Answer {
         verified: usize,
         declared: usize,
         items: Vec<coverage::Covered>,
+    },
+    /// `report`'s answer: the page it wrote, and its numbers.
+    Report {
+        out: String,
+        #[serde(flatten)]
+        report: Box<report::Report>,
+    },
+    /// `next --all`'s answer: who answers, every task, how many of each
+    /// kind, and what to do. Before `Next`, whose `task` may be absent.
+    NextAll {
+        by: String,
+        tasks: Vec<next::Task>,
+        counts: std::collections::BTreeMap<next::TaskKind, usize>,
+        next: String,
+    },
+    /// `next`'s answer: as `next --all`'s, with the first task or none.
+    Next {
+        by: String,
+        task: Option<next::Task>,
+        counts: std::collections::BTreeMap<next::TaskKind, usize>,
+        next: String,
     },
     /// `doctor`'s answer: each finding with its fix.
     Doctor { findings: Vec<Finding> },

@@ -661,3 +661,216 @@ fn coverage_outside_a_git_checkout_is_refused_and_exits_4() {
         "{answer}"
     );
 }
+
+/// A product in git on a demo of four files, with a gap of each kind:
+/// `ui/Week.swift` neither cited nor ignored, `rule/limit` and the surface's
+/// `screen/Settings` with no place, `flow/swap` declared (its trot flow never
+/// run), and `flow/old` `later:` an issue the tracker answers closed. The
+/// product, the tracker, and the flow's ledger.
+fn account_product(name: &str) -> (std::path::PathBuf, std::path::PathBuf, std::path::PathBuf) {
+    let (demo, product, _) = demo_and_product(name);
+    std::fs::create_dir_all(demo.join("ui")).unwrap();
+    std::fs::create_dir_all(demo.join("notes")).unwrap();
+    for file in ["ui/Plan.swift", "ui/Week.swift", "notes/a.md"] {
+        std::fs::write(demo.join(file), "x\n").unwrap();
+    }
+    git(&demo, &["add", "."]);
+    git(&demo, &["commit", "--quiet", "-m", "more"]);
+    let commit = git(&demo, &["rev-parse", "HEAD"]);
+    assert_eq!(run(init(&demo, &commit, &product)).1, 0);
+    let config = product.join("graduate/graduate.toml");
+    let mut text = std::fs::read_to_string(&config).unwrap();
+    text.push_str("[catalog]\nversion = 1\n[surface]\napp = \"apps/inventory\"\n");
+    std::fs::write(&config, text).unwrap();
+    script(
+        &product.join("apps/inventory"),
+        r#"echo '{"screens": [{"name": "WeekPlan", "identifiers": ["plan.row"]}, {"name": "Settings", "identifiers": []}]}'"#,
+    );
+    let ledger = product.join("trot/flows/swap-meal");
+    std::fs::create_dir_all(&ledger).unwrap();
+    std::fs::write(ledger.join("flow.js"), "").unwrap();
+    std::fs::create_dir_all(product.join("docs/adr")).unwrap();
+    std::fs::write(product.join("docs/adr/1.md"), "# 1\n").unwrap();
+    std::fs::write(
+        product.join("graduate/inventory/demo.yaml"),
+        "items:\n  - id: screen/plan\n    evidence: [ui/Plan.swift]\n  - id: flow/swap\n    evidence: [App.swift]\n  - id: flow/old\n    evidence: [App.swift]\n  - id: rule/limit\n    evidence: [App.swift]\n",
+    )
+    .unwrap();
+    std::fs::write(
+        product.join("graduate/ignore.yaml"),
+        "ignore:\n  - glob: notes/**\n    why: Notes, not the app.\n",
+    )
+    .unwrap();
+    let (catalog, _) = run(binary(&["catalog"]));
+    let mut map = String::from(
+        "demo:\n  screen/plan:\n    to: [screen/WeekPlan#plan.row]\n  flow/swap:\n    to: [flow/swap-meal]\n  flow/old:\n    later: product#2\nproduct: {}\ncatalog:\n",
+    );
+    for entry in catalog["entries"].as_array().unwrap() {
+        let id = entry["id"].as_str().unwrap();
+        map.push_str(&format!("  {id}:\n    later: product#1\n"));
+    }
+    std::fs::write(product.join("graduate/parity.yaml"), map).unwrap();
+    git(&product, &["add", "."]);
+    git(&product, &["commit", "--quiet", "-m", "product"]);
+    let tracker = product.parent().unwrap().join("tracker");
+    script(
+        &tracker,
+        r#"case "$4" in 1) echo '{"status": "ready"}';; 2) echo '{"status": "closed"}';; *) echo '{"faults": [{"code": "no_issue"}]}'; exit 2;; esac"#,
+    );
+    (product, tracker, ledger)
+}
+
+/// `graduate <args> --dir <product>`, asking `tracker`: its answer and exit
+/// code.
+fn in_product(
+    args: &[&str],
+    product: &std::path::Path,
+    tracker: &std::path::Path,
+) -> (serde_json::Value, i32) {
+    let mut command = isolated(binary(args), product);
+    command
+        .arg("--dir")
+        .arg(product)
+        .env("GRADUATE_TRACKER", tracker);
+    run(command)
+}
+
+#[test]
+fn report_writes_the_page_with_the_numbers_the_three_checks_answer() {
+    let (product, tracker, _) = account_product("report");
+    let (files, _) = in_product(&["inventory", "check"], &product, &tracker);
+    let (places, _) = in_product(&["parity"], &product, &tracker);
+    let (coverage, _) = in_product(&["coverage"], &product, &tracker);
+    let (report, code) = in_product(&["report"], &product, &tracker);
+    assert_eq!(code, 0, "{report}");
+    for key in ["covered", "ignored", "uncovered"] {
+        assert_eq!(report["files"][key], files[key], "{key}: {report}");
+    }
+    let len = |answer: &serde_json::Value, key: &str| answer[key].as_array().unwrap().len();
+    assert_eq!(report["findings"]["inventory"], len(&files, "findings"));
+    assert_eq!(report["findings"]["parity"], len(&places, "findings"));
+    for (side, count) in [
+        ("demo", "demo"),
+        ("product", "surface"),
+        ("catalog", "catalog"),
+    ] {
+        let sum: u64 = ["to", "dropped", "added", "later", "none"]
+            .iter()
+            .map(|place| report["places"][side][place].as_u64().unwrap())
+            .sum();
+        assert_eq!(serde_json::json!(sum), places[count], "{side}: {report}");
+    }
+    assert_eq!(
+        report["places"]["demo"],
+        serde_json::json!({"to": 2, "dropped": 0, "added": 0, "later": 1, "none": 1})
+    );
+    for key in ["verified", "declared"] {
+        assert_eq!(report["coverage"][key], coverage[key], "{key}: {report}");
+    }
+    assert_eq!(report["commit"], coverage["commit"]);
+    assert_eq!(
+        report["kinds"],
+        serde_json::json!({"flow": 2, "rule": 1, "screen": 1})
+    );
+    let out = product.join(".work/report.html");
+    assert_eq!(report["out"], out.display().to_string());
+    let page = std::fs::read_to_string(&out).unwrap();
+    assert!(page.starts_with("<!DOCTYPE html>"), "{page}");
+    assert!(
+        page.contains("flow/swap"),
+        "the declared flow is listed: {page}"
+    );
+    let elsewhere = product.parent().unwrap().join("page.html");
+    let mut command = isolated(binary(&["report", "--out"]), &product);
+    command
+        .arg(&elsewhere)
+        .arg("--dir")
+        .arg(&product)
+        .env("GRADUATE_TRACKER", &tracker);
+    assert_eq!(run(command).1, 0);
+    assert!(elsewhere.is_file());
+}
+
+#[test]
+fn next_all_answers_a_task_of_each_gap_and_none_once_all_are_closed() {
+    let (product, tracker, ledger) = account_product("next");
+    let (answer, code) = in_product(&["next", "--all"], &product, &tracker);
+    assert_eq!(code, 0, "{answer}");
+    let tasks: Vec<_> = answer["tasks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| {
+            (
+                t["kind"].as_str().unwrap().to_owned(),
+                t["evidence"].as_array().unwrap().len(),
+            )
+        })
+        .collect();
+    let task = |kind: &str, evidence| (kind.to_owned(), evidence);
+    assert_eq!(
+        tasks,
+        [
+            task("uncovered", 1),
+            task("unplaced", 1),
+            task("unplaced", 1),
+            task("declared", 1),
+            task("closed-later", 1),
+        ],
+        "{answer}"
+    );
+    assert!(
+        answer["tasks"][0]["summary"]
+            .as_str()
+            .unwrap()
+            .contains("ui/"),
+        "{answer}"
+    );
+    assert_eq!(
+        answer["counts"],
+        serde_json::json!({"uncovered": 1, "unplaced": 2, "declared": 1, "closed-later": 1})
+    );
+    let version = env!("CARGO_PKG_VERSION");
+    let version = option_env!("GRADUATE_RELEASE").unwrap_or(version);
+    assert_eq!(answer["by"], format!("graduate {version}"));
+    let (first, _) = in_product(&["next"], &product, &tracker);
+    assert_eq!(first["task"], answer["tasks"][0]);
+
+    // Close every gap: cite the file, place the items, run the flow green.
+    let inventory = product.join("graduate/inventory/demo.yaml");
+    let text = std::fs::read_to_string(&inventory).unwrap();
+    std::fs::write(
+        &inventory,
+        text.replace("[ui/Plan.swift]", "[ui/Plan.swift, ui/Week.swift]"),
+    )
+    .unwrap();
+    let map = product.join("graduate/parity.yaml");
+    let text = std::fs::read_to_string(&map).unwrap();
+    let text = text
+        .replace(
+            "later: product#2",
+            "dropped: no longer\n    adr: docs/adr/1.md\n  rule/limit:\n    dropped: no limit\n    adr: docs/adr/1.md",
+        )
+        .replace(
+            "product: {}",
+            "product:\n  screen/Settings:\n    added: settings\n    adr: docs/adr/1.md",
+        );
+    std::fs::write(&map, text).unwrap();
+    git(&product, &["add", "."]);
+    git(&product, &["commit", "--quiet", "-m", "placed"]);
+    let head = git(&product, &["rev-parse", "HEAD"]);
+    record_check(&product, &ledger, &head, true);
+    let (answer, code) = in_product(&["next", "--all"], &product, &tracker);
+    assert_eq!(
+        (answer["tasks"].clone(), code),
+        (serde_json::json!([]), 0),
+        "{answer}"
+    );
+    assert!(
+        answer["next"]
+            .as_str()
+            .unwrap()
+            .starts_with("nothing to do"),
+        "{answer}"
+    );
+}
