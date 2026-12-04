@@ -1,0 +1,10 @@
+{
+  "tree": "d115a59982131e417bfdc4919b331dd3ad320d8f+d1fba762150c532c",
+  "lines": 368,
+  "serves": "graduate#5",
+  "considered": "reusing parity::Surface for screens and the trot flows, parity::json for the ledger, inventory::matcher for the inert globs, parity's surface() for the app inventory, and git.rs's -z listing; deleting the Since enum, the Io refusal for a failed diff, and the parity map's unused trot: key",
+  "reviewer": "codex:01a2406a-f94c-7b13-9b76-77ed944af9ee:default",
+  "author": "claude-code:9d019ae5-0597-55b8-bf92-83ccdb3dfc9d:opus",
+  "cut": "In crates/graduate-core/src/coverage.rs, make `covered` yield entries directly and share one `flow/` target iterator between `to_read` and `flow_lacks`, keeping the original target name for diagnostics. In that file and crates/graduate-service/src/coverage.rs, attach git’s changed paths or non-ancestor result to each flow check when reading it, then delete `Seen::since` and its second lookup by commit. In crates/graduate/tests/binary.rs, delete the tuple-building `coverage` helper and assert the fields under test directly on the JSON returned by `run`, keeping the same cases and exit-code checks.",
+  "answer": "Done: Seen::since is deleted, each Check carries since (the paths changed from its commit, None where the product does not descend from it), and one trot_flows serves to_read and flow_lacks. Kept as loops, not iterators: Flux crashes (impossible case in projections.rs) on the iterator chain covered/to_read had, which turned the first landing red. Test helper kept: tests are not source lines, so cutting it changes no growth, and it keeps each case one line"
+}
