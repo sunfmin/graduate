@@ -6,3 +6,27 @@
 sources = ["docs/adr/*.md"]
 # nextest prints `<binary> <test>`; truefit matches a name after `::`.
 tests = "cargo nextest list --workspace --message-format oneline | sed 's/ /::/'"
+
+[[promise]]
+name = "every-item-accounted"
+says = "So graduate requires that every item has an account, never that the two sides give the same output."
+source = "docs/adr/0001-demo-to-product.md:9"
+check = ["test a_demo_item_with_no_entry_or_an_empty_to_has_no_place, a_surface_item_no_to_names_and_with_no_entry_has_no_place, a_whole_map_finds_nothing_and_counts_each_side"]
+
+[[promise]]
+name = "one-place-each"
+says = "Every item, the surface's included, has exactly one place in the parity map."
+source = "docs/adr/0001-demo-to-product.md:12"
+check = ["test a_demo_item_with_no_entry_or_an_empty_to_has_no_place, a_surface_item_no_to_names_and_with_no_entry_has_no_place, an_entry_with_two_places_has_two_places, a_surface_item_named_and_with_an_entry_has_two_places"]
+
+[[promise]]
+name = "catalog-entry-answered"
+says = "A product answers every entry with `to:`, `dropped:` and `adr:`, or `later:` and an issue."
+source = "docs/adr/0002-production-catalog.md:8"
+check = ["test a_catalog_entry_with_no_entry_has_no_place, dropped_or_added_with_no_adr_is_no_adr, a_later_that_is_no_issue_is_a_bad_later, a_catalog_entry_past_the_version_answered_is_unanswered"]
+
+[[promise]]
+name = "catalog-ids-kept"
+says = "An entry is never removed or renamed: answers name it by id."
+source = "docs/adr/0002-production-catalog.md:10"
+check = ["test version_1_holds_what_the_owner_listed"]

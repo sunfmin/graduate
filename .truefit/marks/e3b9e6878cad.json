@@ -1,0 +1,6 @@
+{
+  "mark": "promise",
+  "sentence": "So graduate requires that every item has an account, never that the two sides give the same output.",
+  "source": "docs/adr/0001-demo-to-product.md:9",
+  "why": "9ec936beae12 is a rejected alternative in Considered, not a behaviour graduate keeps"
+}
