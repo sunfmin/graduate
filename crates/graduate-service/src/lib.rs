@@ -17,17 +17,12 @@ mod git;
 
 /// Answers `request`: the one function every command runs through.
 pub fn handle(request: Request) -> Answer {
-    match request {
-        Request::Doctor => Answer::Doctor { findings: doctor() },
-        Request::Init { demo, dir, dry_run } => match initialise(&demo, Path::new(&dir), dry_run) {
-            Ok(answer) => answer,
-            Err(fault) => Answer::refused(vec![fault]),
-        },
-        Request::InventoryCheck { dir } => match check_inventory(Path::new(&dir)) {
-            Ok(answer) => answer,
-            Err(fault) => Answer::refused(vec![fault]),
-        },
-    }
+    let answered = match request {
+        Request::Doctor => Ok(Answer::Doctor { findings: doctor() }),
+        Request::Init { demo, dir, dry_run } => initialise(&demo, Path::new(&dir), dry_run),
+        Request::InventoryCheck { dir } => check_inventory(Path::new(&dir)),
+    };
+    answered.unwrap_or_else(|fault| Answer::refused(vec![fault]))
 }
 
 /// What this machine lacks to run graduate.
@@ -92,14 +87,15 @@ fn check_inventory(dir: &Path) -> Result<Answer, Fault> {
         files,
         ..inventory::Seen::default()
     };
-    for path in inventory.cited_by_line() {
+    let (by_line, trot) = inventory.to_read();
+    for path in by_line {
         if seen.files.iter().any(|file| file == path) {
             let bytes = git::blob(&checkout, demo.commit(), path).map_err(git_fault)?;
             seen.lines
                 .insert(path.to_owned(), inventory::line_count(&bytes));
         }
     }
-    for path in inventory.trot_files() {
+    for path in trot {
         if dir.join(path).is_file() {
             seen.trot.insert(path.to_owned());
         }

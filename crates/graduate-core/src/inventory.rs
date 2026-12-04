@@ -224,20 +224,18 @@ impl Inventory {
             };
             let evidence = match &node["evidence"] {
                 Yaml::BadValue | Yaml::Null => Vec::new(),
-                Yaml::Array(cited) => {
-                    let mut evidence = Vec::new();
-                    for cite in cited {
-                        evidence.push(cited_evidence(cite).ok_or_else(|| {
-                            bad_file(
-                                INVENTORY,
-                                format!(
-                                    "the evidence of {id} holds what is neither a string nor `trot: <path>`"
-                                ),
-                            )
-                        })?);
-                    }
-                    evidence
-                }
+                Yaml::Array(cited) => cited
+                    .iter()
+                    .map(cited_evidence)
+                    .collect::<Option<Vec<_>>>()
+                    .ok_or_else(|| {
+                        bad_file(
+                            INVENTORY,
+                            format!(
+                                "the evidence of {id} holds what is neither a string nor `trot: <path>`"
+                            ),
+                        )
+                    })?,
                 _ => {
                     return Err(bad_file(
                         INVENTORY,
@@ -253,34 +251,26 @@ impl Inventory {
         Ok(Inventory { items })
     }
 
-    /// The demo files cited by lines: those whose lines the effect crate
-    /// counts.
-    pub fn cited_by_line(&self) -> BTreeSet<&str> {
-        let mut paths = BTreeSet::new();
+    /// What the effect crate looks at for `check`: the demo files cited by
+    /// lines, whose lines it counts, and the `trot:` paths that lie in the
+    /// ledger, which it looks for in the product.
+    pub fn to_read(&self) -> (BTreeSet<&str>, BTreeSet<&str>) {
+        let mut by_line = BTreeSet::new();
+        let mut trot = BTreeSet::new();
         for item in &self.items {
             for evidence in &item.evidence {
-                if let Evidence::Lines { path, .. } = evidence {
-                    paths.insert(path.as_str());
+                match evidence {
+                    Evidence::Lines { path, .. } => {
+                        by_line.insert(path.as_str());
+                    }
+                    Evidence::Trot(path) if in_ledger(path) => {
+                        trot.insert(path.as_str());
+                    }
+                    _ => {}
                 }
             }
         }
-        paths
-    }
-
-    /// The `trot:` paths that lie in the ledger: those whose existence the
-    /// effect crate looks for in the product.
-    pub fn trot_files(&self) -> BTreeSet<&str> {
-        let mut paths = BTreeSet::new();
-        for item in &self.items {
-            for evidence in &item.evidence {
-                if let Evidence::Trot(path) = evidence
-                    && in_ledger(path)
-                {
-                    paths.insert(path.as_str());
-                }
-            }
-        }
-        paths
+        (by_line, trot)
     }
 }
 
@@ -392,10 +382,10 @@ pub fn check(inventory: &Inventory, ignore: &IgnoreList, seen: &Seen) -> Answer 
     let files: BTreeSet<&str> = seen.files.iter().map(String::as_str).collect();
     let mut findings = Vec::new();
     let mut ids = BTreeSet::new();
+    let mut cited = BTreeSet::new();
     for item in &inventory.items {
-        check_item(item, &files, seen, &mut ids, &mut findings);
+        check_item(item, &files, seen, &mut ids, &mut cited, &mut findings);
     }
-    let cited = cited(inventory, &files);
     let mut globs = Vec::new();
     for ignored in &ignore.globs {
         if ignored.why.is_none() {
@@ -464,28 +454,14 @@ pub fn check(inventory: &Inventory, ignore: &IgnoreList, seen: &Seen) -> Answer 
     }
 }
 
-/// The demo files the inventory cites, each a file the demo has.
-fn cited<'a>(inventory: &'a Inventory, files: &BTreeSet<&str>) -> BTreeSet<&'a str> {
-    let mut cited = BTreeSet::new();
-    for item in &inventory.items {
-        for evidence in &item.evidence {
-            if let Some(path) = evidence.demo_file()
-                && files.contains(path)
-            {
-                cited.insert(path);
-            }
-        }
-    }
-    cited
-}
-
 /// The findings of one item: its id, against those before it, and each
-/// evidence.
+/// evidence; each demo file it cites that the demo has goes in `cited`.
 fn check_item<'a>(
     item: &'a Item,
     files: &BTreeSet<&str>,
     seen: &Seen,
     ids: &mut BTreeSet<&'a str>,
+    cited: &mut BTreeSet<&'a str>,
     findings: &mut Vec<Found>,
 ) {
     let id = item.id.as_str();
@@ -517,6 +493,11 @@ fn check_item<'a>(
         ));
     }
     for evidence in &item.evidence {
+        if let Some(path) = evidence.demo_file()
+            && files.contains(path)
+        {
+            cited.insert(path);
+        }
         if let Some(found) = check_evidence(id, evidence, files, seen) {
             findings.push(found);
         }
@@ -627,7 +608,7 @@ mod tests {
         let ignore = IgnoreList::read(&format!("ignore:\n{ignore}")).unwrap();
         let mut seen = seen();
         seen.lines = BTreeMap::new();
-        for path in inventory.cited_by_line() {
+        for path in inventory.to_read().0 {
             if let Some(lines) = self::seen().lines.get(path) {
                 seen.lines.insert(path.to_owned(), *lines);
             }
