@@ -1039,6 +1039,8 @@ mod tests {
     fn a_map_that_does_not_read_is_refused_naming_where() {
         for (text, says) in [
             ("demo: [", "parity.yaml does not read"),
+            ("", "it is empty"),
+            ("demo:\n  1: x\n", "a key under `demo` is not a string"),
             ("- a", "not a mapping"),
             ("demo: []", "`demo` is not a mapping"),
             ("demo:\n  a/b: x\n", "demo: a/b: it is not a mapping"),
