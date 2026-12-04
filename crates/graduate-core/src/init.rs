@@ -100,13 +100,26 @@ impl Demo {
             self.commit.as_str()
         )
     }
+}
 
+/// `graduate.toml` as read: the demo it pins, and the catalog version the
+/// product has answered, where it says one (`graduate help catalog`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Config {
+    pub demo: Demo,
+    pub catalog: Option<u32>,
+}
+
+impl Config {
     /// Reads `graduate.toml`: a `[demo]` table with `url` and `commit`, each
-    /// a plain quoted string; comments and blank lines aside, nothing else.
-    pub fn read_config(text: &str) -> Result<Demo, Fault> {
+    /// a plain quoted string, and an optional `[catalog]` table with
+    /// `version`, a whole number; comments and blank lines aside, nothing
+    /// else.
+    pub fn read(text: &str) -> Result<Config, Fault> {
         let mut table = "";
         let mut url = None;
         let mut commit = None;
+        let mut catalog = None;
         for (at, line) in text.lines().enumerate() {
             let line = line.trim();
             if line.is_empty() || line.starts_with('#') {
@@ -116,28 +129,43 @@ impl Demo {
                 table = line;
                 continue;
             }
-            let pair = line.split_once('=').and_then(|(key, value)| {
-                let value = value.trim().strip_prefix('"')?.strip_suffix('"')?;
-                Some((key.trim(), value))
-            });
-            match (table, pair) {
-                ("[demo]", Some(("url", value))) if url.is_none() => url = Some(value),
-                ("[demo]", Some(("commit", value))) if commit.is_none() => commit = Some(value),
-                _ => {
-                    return Err(config_fault(format!(
-                        "its line {} is `{line}`",
-                        at.saturating_add(1)
-                    )));
+            let at = at.saturating_add(1);
+            let bad = || config_fault(format!("its line {at} is `{line}`"));
+            let Some((key, value)) = line.split_once('=') else {
+                return Err(bad());
+            };
+            let value = value.trim();
+            match (table, key.trim()) {
+                ("[demo]", "url") if url.is_none() => url = Some(quoted(value).ok_or_else(bad)?),
+                ("[demo]", "commit") if commit.is_none() => {
+                    commit = Some(quoted(value).ok_or_else(bad)?)
                 }
+                ("[catalog]", "version") if catalog.is_none() => {
+                    let version = value.parse::<u32>().map_err(|_| {
+                        config_fault(format!(
+                            "its line {at} is `{line}`: the version is a whole number"
+                        ))
+                    })?;
+                    catalog = Some(version);
+                }
+                _ => return Err(bad()),
             }
         }
         match (url, commit) {
-            (Some(url), Some(commit)) => Demo::new(url, commit).map_err(config_fault),
+            (Some(url), Some(commit)) => Ok(Config {
+                demo: Demo::new(url, commit).map_err(config_fault)?,
+                catalog,
+            }),
             _ => Err(config_fault(String::from(
                 "it lacks `url` or `commit` under `[demo]`",
             ))),
         }
     }
+}
+
+/// `value` without the double quotes around it, where it has them.
+fn quoted(value: &str) -> Option<&str> {
+    value.strip_prefix('"')?.strip_suffix('"')
 }
 
 /// A git URL graduate writes as it is: not empty, and no space, quote,
@@ -279,7 +307,7 @@ pub fn plan(demo: &Demo, seen: &Seen) -> Result<Plan, Fault> {
             text: demo.config(),
         }),
         Some(text) => {
-            let pinned = Demo::read_config(text)?;
+            let pinned = Config::read(text)?.demo;
             if &pinned != demo {
                 return Err(Fault {
                     code: Refusal::PinnedElsewhere,
@@ -376,21 +404,36 @@ mod tests {
 
     #[test]
     fn the_config_reads_back_as_the_demo_it_pins() {
-        assert_eq!(Demo::read_config(&demo().config()), Ok(demo()));
+        assert_eq!(
+            Config::read(&demo().config()),
+            Ok(Config {
+                demo: demo(),
+                catalog: None
+            })
+        );
     }
 
     #[test]
     fn a_config_with_another_key_is_refused_naming_its_line() {
         let text = format!("{}name = \"x\"\n", demo().config());
-        let fault = Demo::read_config(&text).unwrap_err();
+        let fault = Config::read(&text).unwrap_err();
         assert_eq!(fault.code, Refusal::BadConfig);
         assert!(fault.message.contains("line 5"), "{}", fault.message);
     }
 
     #[test]
+    fn a_config_reads_the_catalog_version_the_product_answered() {
+        let text = format!("{}\n[catalog]\nversion = 1\n", demo().config());
+        assert_eq!(Config::read(&text).map(|c| c.catalog), Ok(Some(1)));
+        let text = format!("{}[catalog]\nversion = \"1\"\n", demo().config());
+        let fault = Config::read(&text).unwrap_err();
+        assert!(fault.message.contains("whole number"), "{}", fault.message);
+    }
+
+    #[test]
     fn a_config_with_a_second_commit_is_refused_naming_its_line() {
         let text = format!("{}commit = \"{}\"\n", demo().config(), "f".repeat(40));
-        let fault = Demo::read_config(&text).unwrap_err();
+        let fault = Config::read(&text).unwrap_err();
         assert_eq!(fault.code, Refusal::BadConfig);
         assert!(fault.message.contains("line 5"), "{}", fault.message);
     }
