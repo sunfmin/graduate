@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 pub mod catalog;
 pub mod init;
 pub mod inventory;
+pub mod parity;
 
 /// The binary's name, as its messages write it.
 pub const BINARY: &str = "graduate";
@@ -50,6 +51,8 @@ pub enum Request {
     },
     /// `graduate inventory check`: the product's directory.
     InventoryCheck { dir: String },
+    /// `graduate parity`: the product's directory.
+    Parity { dir: String },
 }
 
 /// What a command answers: the one JSON object it prints.
@@ -64,6 +67,14 @@ pub enum Answer {
         covered: usize,
         ignored: usize,
         uncovered: usize,
+    },
+    /// `parity`'s answer: every finding, and how many demo items, surface
+    /// items and catalog entries the map accounts for.
+    Parity {
+        findings: Vec<parity::Found>,
+        demo: usize,
+        surface: usize,
+        catalog: usize,
     },
     /// `doctor`'s answer: each finding with its fix.
     Doctor { findings: Vec<Finding> },
@@ -150,14 +161,23 @@ pub enum Refusal {
     BadFile,
     /// A file of the product could not be read or written: the message names it and what the system said.
     Io,
+    /// A command `[surface]` names failed, or answered what does not read: the message names it and what it said.
+    SurfaceUnreadable,
+    /// The tracker could not be asked the state of a `later:` issue, or answered what does not read: nothing is passed unasked.
+    TrackerUnreachable,
 }
 
 impl Refusal {
     /// The exit code a command refused for this reason exits with.
     pub fn exit_code(self) -> ExitCode {
         match self {
-            Refusal::Usage | Refusal::DemoSpec | Refusal::NoProduct => ExitCode::new(2),
-            Refusal::DemoUnreachable | Refusal::NoSuchCommit => ExitCode::new(3),
+            Refusal::Usage
+            | Refusal::DemoSpec
+            | Refusal::NoProduct
+            | Refusal::TrackerUnreachable => ExitCode::new(2),
+            Refusal::DemoUnreachable | Refusal::NoSuchCommit | Refusal::SurfaceUnreadable => {
+                ExitCode::new(3)
+            }
             Refusal::BadConfig | Refusal::PinnedElsewhere => ExitCode::new(4),
             Refusal::NotInitialised | Refusal::BadFile => ExitCode::new(4),
             Refusal::Io => ExitCode::new(5),
@@ -224,6 +244,7 @@ impl Answer {
                 None => ExitCode::new(1),
             },
             Answer::Inventory { findings, .. } if !findings.is_empty() => ExitCode::FOUND,
+            Answer::Parity { findings, .. } if !findings.is_empty() => ExitCode::FOUND,
             _ => ExitCode::ANSWERED,
         }
     }

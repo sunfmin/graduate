@@ -14,6 +14,7 @@ use graduate_core::{
 };
 
 mod git;
+mod parity;
 
 /// Answers `request`: the one function every command runs through.
 pub fn handle(request: Request) -> Answer {
@@ -25,6 +26,7 @@ pub fn handle(request: Request) -> Answer {
         }),
         Request::Init { demo, dir, dry_run } => initialise(&demo, Path::new(&dir), dry_run),
         Request::InventoryCheck { dir } => check_inventory(Path::new(&dir)),
+        Request::Parity { dir } => parity::check(Path::new(&dir)),
     };
     answered.unwrap_or_else(|fault| Answer::refused(vec![fault]))
 }
@@ -108,7 +110,7 @@ fn check_inventory(dir: &Path) -> Result<Answer, Fault> {
 }
 
 /// Refuses a `--dir` that is not a directory.
-fn product(dir: &Path) -> Result<(), Fault> {
+pub(crate) fn product(dir: &Path) -> Result<(), Fault> {
     if dir.is_dir() {
         return Ok(());
     }
@@ -121,7 +123,7 @@ fn product(dir: &Path) -> Result<(), Fault> {
 
 /// The text of one of graduate's files of the product, refused where
 /// `init` has not written it.
-fn initialised(dir: &Path, file: &str) -> Result<String, Fault> {
+pub(crate) fn initialised(dir: &Path, file: &str) -> Result<String, Fault> {
     match read(&dir.join(file))? {
         Some(text) => Ok(text),
         None => Err(not_initialised(format!("{file} does not exist"))),
@@ -200,7 +202,7 @@ fn remove_dir(path: &Path) -> Result<(), Fault> {
 }
 
 /// The refusal of a read or write the system failed.
-fn io_fault(path: &Path, error: &io::Error) -> Fault {
+pub(crate) fn io_fault(path: &Path, error: &io::Error) -> Fault {
     Fault {
         code: Refusal::Io,
         message: format!("{}: {error}", path.display()),

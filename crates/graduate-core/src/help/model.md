@@ -23,7 +23,7 @@ The **parity map**, `{const:PARITY}`, gives each item exactly one place:
 - A demo item is `to:` the surface items that do it in the product; or `dropped:`, why, with `adr:` the product's decision record that decided it; or `later:`, the issue that brings it.
 - A surface item that no demo item's `to:` names is `added:`, why, with `adr:` the decision that added it; or `later:`, the issue that settles it.
 
-An item with no place, or with two, is a **gap**. So is a `to:` naming a surface item the product no longer has, an `adr:` naming no file of the product, and a `later:` whose issue is closed: once it closes, the item takes its real place.
+An item with no place, or with two, is a **gap**. So is a `to:` naming a surface item the product no longer has, an `adr:` naming no file of the product, and a `later:` whose issue is closed: once it closes, the item takes its real place. `graduate parity` finds each.
 
 ## The catalog
 

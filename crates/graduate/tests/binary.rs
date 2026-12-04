@@ -388,3 +388,148 @@ fn catalog_lists_the_catalog_it_was_built_with_and_exits_0() {
     let expected = serde_json::json!({ "version": VERSION, "entries": ENTRIES });
     assert_eq!(run(binary(&["catalog"])), (expected, 0));
 }
+
+/// Writes an executable shell script at `path` with `body`.
+fn script(path: &std::path::Path, body: &str) {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, format!("#!/bin/sh\n{body}\n")).unwrap();
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+/// A product whose map places its one demo item, its surface (a server
+/// script's one endpoint, one trot flow) and every catalog entry, each of
+/// those by a `later:` of the first issue of `product`, and a tracker script that answers
+/// that issue open and no other: the product, and the tracker.
+fn parity_product(name: &str) -> (std::path::PathBuf, std::path::PathBuf) {
+    let root = scratch(name);
+    let product = root.join("product");
+    let commit = "0123456789abcdef0123456789abcdef01234567";
+    let config = format!(
+        "[demo]\nurl = \"https://h/demo\"\ncommit = \"{commit}\"\n[catalog]\nversion = 1\n[surface]\nserver = \"server/openapi --json\"\n"
+    );
+    std::fs::create_dir_all(product.join("graduate/inventory")).unwrap();
+    std::fs::create_dir_all(product.join("trot/flows/swap-meal")).unwrap();
+    std::fs::write(product.join("graduate/graduate.toml"), config).unwrap();
+    std::fs::write(
+        product.join("graduate/inventory/demo.yaml"),
+        "items:\n  - id: screen/plan\n    evidence: [a.swift]\n",
+    )
+    .unwrap();
+    script(
+        &product.join("server/openapi"),
+        r#"echo '{"paths": {"/meal/list": {"post": {"operationId": "/meal/list"}}}}'"#,
+    );
+    let (catalog, _) = run(binary(&["catalog"]));
+    let mut map = String::from(
+        "demo:\n  screen/plan:\n    to: [endpoint/meal/list]\nproduct:\n  flow/swap-meal:\n    later: product#1\ncatalog:\n",
+    );
+    for entry in catalog["entries"].as_array().unwrap() {
+        let id = entry["id"].as_str().unwrap();
+        map.push_str(&format!("  {id}:\n    later: product#1\n"));
+    }
+    std::fs::write(product.join("graduate/parity.yaml"), map).unwrap();
+    let tracker = root.join("tracker");
+    script(
+        &tracker,
+        r#"[ "$1 $2 $3 $4 $5" = "issue show product 1 --brief" ] && echo '{"status": "ready"}' || { echo '{"faults": [{"code": "no_issue"}]}'; exit 2; }"#,
+    );
+    (product, tracker)
+}
+
+/// `graduate parity` in `product`, asking `tracker`.
+fn parity(product: &std::path::Path, tracker: &std::path::Path) -> Command {
+    let mut command = binary(&["parity", "--dir"]);
+    command.arg(product).env("GRADUATE_TRACKER", tracker);
+    command
+}
+
+#[test]
+fn parity_of_a_whole_map_counts_each_side_and_exits_0() {
+    let (product, tracker) = parity_product("parity-whole");
+    let (answer, code) = run(parity(&product, &tracker));
+    assert_eq!(code, 0, "{answer}");
+    assert_eq!(answer["findings"], serde_json::json!([]));
+    assert_eq!(
+        (answer["demo"].clone(), answer["surface"].clone()),
+        (serde_json::json!(1), serde_json::json!(2))
+    );
+}
+
+#[test]
+fn parity_finds_a_closed_later_and_a_stale_to_and_exits_1() {
+    let (product, tracker) = parity_product("parity-found");
+    let map = product.join("graduate/parity.yaml");
+    let text = std::fs::read_to_string(&map).unwrap();
+    let text = text
+        .replace("endpoint/meal/list", "endpoint/meal/gone")
+        .replacen("later: product#1", "later: product#2", 1);
+    std::fs::write(&map, text).unwrap();
+    let (answer, code) = run(parity(&product, &tracker));
+    assert_eq!(code, 1, "{answer}");
+    let codes: Vec<_> = answer["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| {
+            (
+                f["code"].as_str().unwrap().to_owned(),
+                f["item"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect();
+    let expect = |code: &str, item: &str| (code.to_owned(), item.to_owned());
+    assert_eq!(
+        codes,
+        [
+            expect("stale", "screen/plan"),
+            expect("no_issue", "flow/swap-meal"),
+            expect("no_place", "endpoint/meal/list"),
+        ]
+    );
+}
+
+#[test]
+fn parity_with_a_tracker_that_cannot_answer_is_refused_and_exits_2() {
+    let (product, tracker) = parity_product("parity-tracker");
+    let missing = product.join("no-tracker");
+    let (answer, code) = run(parity(&product, &missing));
+    assert_eq!(
+        (answer["faults"][0]["code"].clone(), code),
+        (serde_json::json!("tracker_unreachable"), 2),
+        "{answer}"
+    );
+    script(&tracker, "echo 'database is locked' >&2; exit 1");
+    let (answer, code) = run(parity(&product, &tracker));
+    assert_eq!(
+        (answer["faults"][0]["code"].clone(), code),
+        (serde_json::json!("tracker_unreachable"), 2),
+        "{answer}"
+    );
+    assert!(
+        answer["error"]
+            .as_str()
+            .unwrap()
+            .contains("database is locked"),
+        "{answer}"
+    );
+}
+
+#[test]
+fn parity_with_a_server_command_that_fails_is_refused_and_exits_3() {
+    let (product, tracker) = parity_product("parity-server");
+    script(
+        &product.join("server/openapi"),
+        "echo 'no such build' >&2; exit 1",
+    );
+    let (answer, code) = run(parity(&product, &tracker));
+    assert_eq!(
+        (answer["faults"][0]["code"].clone(), code),
+        (serde_json::json!("surface_unreadable"), 3),
+        "{answer}"
+    );
+    assert!(
+        answer["error"].as_str().unwrap().contains("no such build"),
+        "{answer}"
+    );
+}

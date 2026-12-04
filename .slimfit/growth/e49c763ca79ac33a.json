@@ -1,0 +1,10 @@
+{
+  "tree": "a32722430b46d567f112bba5a2907c18010f0aa1+d1fba762150c532c",
+  "lines": 1036,
+  "serves": "graduate#4",
+  "considered": "Reusing inventory.rs's YAML helpers (document, bad_file): they are private and name the inventory's files, so parity keeps its own bad_map; reusing inventory::Found for parity findings: its item/file are optional and its codes another enum, so one Found would loosen both; asking the tracker through serde_json: the YAML reader graduate already depends on reads JSON, so no new dependency",
+  "reviewer": "codex:01a24037-ae7d-7520-baf3-87963f94415d:default",
+  "author": "claude-code:0c3e231b-e561-58c4-9dbb-8ea0f53d22d2:opus",
+  "cut": "In crates/graduate-core/src/parity.rs, validate scalar fields once, store only presence for `added` and `dropped`, reuse `json` in `state`, key `Seen::issues` by `Issue`, and reuse the map-check fixture for the count assertion. In crates/graduate-service/src/parity.rs, insert typed issue keys directly and run both surface commands through one run-and-parse loop that preserves their error messages. In crates/graduate-core/src/lib.rs, fold the two new refusals into the existing arms for exit codes 2 and 3.",
+  "answer": "Made every cut as named: entry() checks the key once and the value as a string once; Entry.dropped and Entry.added are bools; state() reads through json(); Seen.issues is BTreeMap<Issue, State> and the service inserts the Issue; the counts test uses the same answer() fixture as the findings tests; the service runs server and app through one loop over (key, command, what, parser), keeping each message; the two refusals sit in the exit-2 and exit-3 arms. Net: 7 lines fewer."
+}
