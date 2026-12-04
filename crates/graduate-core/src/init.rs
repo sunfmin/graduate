@@ -129,31 +129,26 @@ impl Config {
                 table = line;
                 continue;
             }
-            let pair = line
-                .split_once('=')
-                .map(|(key, value)| (key.trim(), value.trim()));
-            let quoted = pair
-                .and_then(|(key, value)| Some((key, value.strip_prefix('"')?.strip_suffix('"')?)));
-            match (table, quoted, pair) {
-                ("[demo]", Some(("url", value)), _) if url.is_none() => url = Some(value),
-                ("[demo]", Some(("commit", value)), _) if commit.is_none() => commit = Some(value),
-                ("[catalog]", _, Some(("version", value))) if catalog.is_none() => {
-                    match value.parse::<u32>() {
-                        Ok(version) => catalog = Some(version),
-                        Err(_) => {
-                            return Err(config_fault(format!(
-                                "its line {} is `{line}`: the version is a whole number",
-                                at.saturating_add(1)
-                            )));
-                        }
-                    }
+            let at = at.saturating_add(1);
+            let bad = || config_fault(format!("its line {at} is `{line}`"));
+            let Some((key, value)) = line.split_once('=') else {
+                return Err(bad());
+            };
+            let value = value.trim();
+            match (table, key.trim()) {
+                ("[demo]", "url") if url.is_none() => url = Some(quoted(value).ok_or_else(bad)?),
+                ("[demo]", "commit") if commit.is_none() => {
+                    commit = Some(quoted(value).ok_or_else(bad)?)
                 }
-                _ => {
-                    return Err(config_fault(format!(
-                        "its line {} is `{line}`",
-                        at.saturating_add(1)
-                    )));
+                ("[catalog]", "version") if catalog.is_none() => {
+                    let version = value.parse::<u32>().map_err(|_| {
+                        config_fault(format!(
+                            "its line {at} is `{line}`: the version is a whole number"
+                        ))
+                    })?;
+                    catalog = Some(version);
                 }
+                _ => return Err(bad()),
             }
         }
         match (url, commit) {
@@ -166,6 +161,11 @@ impl Config {
             ))),
         }
     }
+}
+
+/// `value` without the double quotes around it, where it has them.
+fn quoted(value: &str) -> Option<&str> {
+    value.strip_prefix('"')?.strip_suffix('"')
 }
 
 /// A git URL graduate writes as it is: not empty, and no space, quote,
