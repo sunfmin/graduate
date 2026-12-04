@@ -104,12 +104,14 @@ impl Demo {
 
 /// `graduate.toml` as read: the demo it pins, the catalog version the
 /// product has answered, where it says one (`graduate help catalog`), and
-/// the commands that answer its surface.
+/// the commands that answer its surface, and the paths whose change since a
+/// trot flow's check leaves it current (`graduate coverage --help`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Config {
     pub demo: Demo,
     pub catalog: Option<u32>,
     pub surface: Sources,
+    pub inert: Vec<String>,
 }
 
 /// `[surface]`: the command that answers the server's OpenAPI document,
@@ -124,14 +126,16 @@ impl Config {
     /// Reads `graduate.toml`: a `[demo]` table with `url` and `commit`, each
     /// a plain quoted string, and an optional `[catalog]` table with
     /// `version`, a whole number, and an optional `[surface]` table with
-    /// `server` and `app`, each a plain quoted string; comments and blank
-    /// lines aside, nothing else.
+    /// `server` and `app`, each a plain quoted string, and an optional
+    /// `[coverage]` table with `inert`, a list of quoted globs on one line;
+    /// comments and blank lines aside, nothing else.
     pub fn read(text: &str) -> Result<Config, Fault> {
         let mut table = "";
         let mut url = None;
         let mut commit = None;
         let mut catalog = None;
         let mut surface = Sources::default();
+        let mut inert = None;
         for (at, line) in text.lines().enumerate() {
             let line = line.trim();
             if line.is_empty() || line.starts_with('#') {
@@ -166,6 +170,11 @@ impl Config {
                 ("[surface]", "app") if surface.app.is_none() => {
                     surface.app = Some(quoted(value).ok_or_else(bad)?.to_owned())
                 }
+                ("[coverage]", "inert") if inert.is_none() => {
+                    let globs = globs(value)
+                        .map_err(|why| config_fault(format!("its line {at} is `{line}`: {why}")))?;
+                    inert = Some(globs);
+                }
                 _ => return Err(bad()),
             }
         }
@@ -174,6 +183,7 @@ impl Config {
                 demo: Demo::new(url, commit).map_err(config_fault)?,
                 catalog,
                 surface,
+                inert: inert.unwrap_or_default(),
             }),
             _ => Err(config_fault(String::from(
                 "it lacks `url` or `commit` under `[demo]`",
@@ -185,6 +195,24 @@ impl Config {
 /// `value` without the double quotes around it, where it has them.
 fn quoted(value: &str) -> Option<&str> {
     value.strip_prefix('"')?.strip_suffix('"')
+}
+
+/// A list of globs, `["docs/**", "*.md"]`: each a plain quoted string with
+/// no comma in it, and each a glob that parses.
+fn globs(value: &str) -> Result<Vec<String>, String> {
+    let not_list = || String::from("`inert` is a list of quoted globs, as `[\"docs/**\"]`");
+    let inner = value
+        .strip_prefix('[')
+        .and_then(|v| v.strip_suffix(']'))
+        .ok_or_else(not_list)?;
+    let mut globs = Vec::new();
+    for part in inner.split(',').map(str::trim).filter(|p| !p.is_empty()) {
+        let glob = quoted(part).ok_or_else(not_list)?;
+        crate::inventory::matcher(glob)
+            .map_err(|why| format!("the glob `{glob}` does not parse: {why}"))?;
+        globs.push(glob.to_owned());
+    }
+    Ok(globs)
 }
 
 /// A git URL graduate writes as it is: not empty, and no space, quote,
@@ -429,6 +457,7 @@ mod tests {
                 demo: demo(),
                 catalog: None,
                 surface: Sources::default(),
+                inert: Vec::new(),
             })
         );
     }
@@ -461,6 +490,28 @@ mod tests {
             (surface.server.as_deref(), surface.app.as_deref()),
             (Some("server/x help openapi"), Some("agent-xcode inventory"))
         );
+    }
+
+    #[test]
+    fn a_config_reads_the_inert_globs_and_refuses_one_that_does_not_parse() {
+        let text = format!(
+            "{}[coverage]\ninert = [\"docs/**\", \"*.md\"]\n",
+            demo().config()
+        );
+        assert_eq!(
+            Config::read(&text).map(|c| c.inert),
+            Ok(vec![String::from("docs/**"), String::from("*.md")])
+        );
+        for (value, says) in [
+            ("\"docs/**\"", "list"),
+            ("[docs]", "list"),
+            ("[\"a[\"]", "does not parse"),
+        ] {
+            let text = format!("{}[coverage]\ninert = {value}\n", demo().config());
+            let fault = Config::read(&text).unwrap_err();
+            assert_eq!(fault.code, Refusal::BadConfig, "{value}");
+            assert!(fault.message.contains(says), "{value}: {}", fault.message);
+        }
     }
 
     #[test]

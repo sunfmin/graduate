@@ -4,7 +4,7 @@ graduate keeps four files in the product's `graduate/` directory, each written b
 
 ## `{const:CONFIG}`
 
-Pins the demo: its git URL and one commit, in full. Only `init` writes `[demo]`; to move the pin, edit it. `[catalog] version`, absent until the product answers [the catalog](help:catalog), is the catalog version it has answered: raise it once the new entries are answered. `[surface]` names the commands that answer the product's surface, run in its top by `graduate parity`: `server`, the server's OpenAPI document, and `app`, the app's inventory; each absent until the product has it.
+Pins the demo: its git URL and one commit, in full. Only `init` writes `[demo]`; to move the pin, edit it. `[catalog] version`, absent until the product answers [the catalog](help:catalog), is the catalog version it has answered: raise it once the new entries are answered. `[surface]` names the commands that answer the product's surface, run in its top by `graduate parity`: `server`, the server's OpenAPI document, and `app`, the app's inventory; each absent until the product has it. `[coverage] inert`, absent until wanted, lists the globs of paths whose change since a trot flow's check leaves the check current, beside `trot/**` and `graduate/**` (`graduate coverage --help`).
 
 ```toml
 [demo]
@@ -17,6 +17,9 @@ version = 1
 [surface]
 server = "server/target/release/mealserver help openapi"
 app = "agent-xcode inventory"
+
+[coverage]
+inert = ["docs/**"]
 ```
 
 ## `{const:INVENTORY}`
@@ -42,15 +45,14 @@ items:
 
 ## `{const:PARITY}`
 
-Where each item goes: under `demo:` each demo item, under `product:` each surface item no `to:` names, under `catalog:` each entry of [the catalog](help:catalog). An entry has exactly one of `to:`, `dropped:` with `adr:`, `added:` with `adr:` (product items only), and `later:`, an issue as `<checkout>#<n>`. A `to:` names the surface as `graduate parity --help` lists it. A `flow`'s `to:` also names, as `trot:`, the trot flow that walks it on the product.
+Where each item goes: under `demo:` each demo item, under `product:` each surface item no `to:` names, under `catalog:` each entry of [the catalog](help:catalog). An entry has exactly one of `to:`, `dropped:` with `adr:`, `added:` with `adr:` (product items only), and `later:`, an issue as `<checkout>#<n>`. A `to:` names the surface as `graduate parity --help` lists it. A `flow`'s `to:` also names, as `flow/<name>`, the trot flow under `trot/flows/<name>/` that walks it on the product, which `graduate coverage` holds it to.
 
 ```yaml
 demo:
   screen/meal-plan:
     to: [screen/WeekPlan, endpoint/listMeals]
   flow/swap-meal:
-    to: [screen/WeekPlan, endpoint/swapMeal]
-    trot: apps/ios/trot/swap-meal.yaml
+    to: [screen/WeekPlan, endpoint/swapMeal, flow/swap-meal]
   rule/servings:
     dropped: Recipes are scaled on the server from the household record.
     adr: docs/adr/0004-servings-on-server.md

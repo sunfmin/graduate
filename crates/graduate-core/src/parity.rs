@@ -97,8 +97,8 @@ pub struct Parity {
 impl Parity {
     /// Reads the map's text: a mapping whose `demo`, `product` and
     /// `catalog`, each where it is, map an id to its entry, a mapping of
-    /// `to` (a list of names, or one), `trot`, `dropped`, `added`, `adr`
-    /// and `later`, each a string. What does not read so is refused,
+    /// `to` (a list of names, or one), `dropped`, `added`, `adr` and
+    /// `later`, each a string. What does not read so is refused,
     /// naming where.
     pub fn read(text: &str) -> Result<Parity, Fault> {
         let documents = YamlLoader::load_from_str(text).map_err(|e| bad_map(e.to_string()))?;
@@ -174,9 +174,9 @@ fn entry(node: &Yaml) -> Result<Entry, String> {
     let mut entry = Entry::default();
     for (key, value) in hash {
         let key = key.as_str().unwrap_or("a key that is not a string");
-        if !matches!(key, "to" | "trot" | "dropped" | "added" | "adr" | "later") {
+        if !matches!(key, "to" | "dropped" | "added" | "adr" | "later") {
             return Err(format!(
-                "it has `{key}`, none of `to`, `trot`, `dropped`, `added`, `adr` and `later`"
+                "it has `{key}`, none of `to`, `dropped`, `added`, `adr` and `later`"
             ));
         }
         let not_text = || format!("its `{key}` is not a string");
@@ -368,7 +368,7 @@ impl Surface {
 }
 
 /// A command's JSON, read as YAML, of which it is a part.
-fn json(text: &str) -> Result<Yaml, String> {
+pub(crate) fn json(text: &str) -> Result<Yaml, String> {
     let documents = YamlLoader::load_from_str(text).map_err(|e| e.to_string())?;
     documents
         .into_iter()

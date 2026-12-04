@@ -11,7 +11,7 @@ Felix decided it on 2026-12-04, in the control-centre session, taking the recomm
 - **Kinds.** An item is one of `screen`, `flow`, `endpoint`, `data`, `rule`, `integration`, `config`, named `<kind>/<name>`, so its kind has one home: its id.
 - **One place each.** Every item, the surface's included, has exactly one place in the parity map. A demo item is `to:` surface items, `dropped:` with `adr:` the product's decision, or `later:` with an issue. A surface item no `to:` names is `added:` with `adr:`, or `later:`. The link between a demo item and a surface item is written once, on the demo item, so the surface side has `added:` where the demo side has `dropped:`.
 - **No file left out.** Each file of the demo at its pinned commit is cited by some item's evidence or matched by an `ignore` glob with why. That, not a reviewer's memory, is what keeps an item from being missed.
-- **Verified or declared.** A `flow`'s `to:` names, as `trot:`, the trot flow that walks it on the product; it is verified once that flow passes on the product, declared until then.
+- **Verified or declared.** A `flow`'s `to:` names, as `flow/<name>`, the trot flow that walks it on the product; it is verified once that flow passes on the product, declared until then.
 - **Where the data lives.** In the product's repository, a monorepo of `server/`, `apps/` and `graduate/`; the demo is pinned by URL and commit in graduate/graduate.toml and checked out under .work/demo/<commit>/, which git ignores.
 - **graduate files no issue.** Its gaps are answered by `next --all` as tasks for factorium's idle runs; the state of a `later:` issue is asked of factorium.
 

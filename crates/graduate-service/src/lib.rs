@@ -13,6 +13,7 @@ use graduate_core::{
     inventory::{self, IgnoreList, Inventory},
 };
 
+mod coverage;
 mod git;
 mod parity;
 
@@ -27,6 +28,7 @@ pub fn handle(request: Request) -> Answer {
         Request::Init { demo, dir, dry_run } => initialise(&demo, Path::new(&dir), dry_run),
         Request::InventoryCheck { dir } => check_inventory(Path::new(&dir)),
         Request::Parity { dir } => parity::check(Path::new(&dir)),
+        Request::Coverage { dir } => coverage::check(Path::new(&dir)),
     };
     answered.unwrap_or_else(|fault| Answer::refused(vec![fault]))
 }
@@ -174,7 +176,7 @@ fn fetch(demo: &Demo, checkout: &Path) -> Result<(), Fault> {
 }
 
 /// A file's text, or `None` where it does not exist.
-fn read(path: &Path) -> Result<Option<String>, Fault> {
+pub(crate) fn read(path: &Path) -> Result<Option<String>, Fault> {
     match fs::read_to_string(path) {
         Ok(text) => Ok(Some(text)),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
