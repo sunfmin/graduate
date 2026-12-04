@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A catalog file in each product: rejected, every product would copy it and drift.",
+  "source": "docs/adr/0002-production-catalog.md:16",
+  "why": "9ec936beae12 is a rejected alternative in Considered, not a behaviour graduate keeps"
+}

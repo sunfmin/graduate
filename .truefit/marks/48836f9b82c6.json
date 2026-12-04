@@ -1,0 +1,6 @@
+{
+  "mark": "promise",
+  "sentence": "Every item, the surface's included, has exactly one place in the parity map.",
+  "source": "docs/adr/0001-demo-to-product.md:12",
+  "why": "9ec936beae12 is a rejected alternative in Considered, not a behaviour graduate keeps"
+}

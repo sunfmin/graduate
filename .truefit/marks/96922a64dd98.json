@@ -1,0 +1,6 @@
+{
+  "mark": "promise",
+  "sentence": "A product answers every entry with `to:`, `dropped:` and `adr:`, or `later:` and an issue.",
+  "source": "docs/adr/0002-production-catalog.md:8",
+  "why": "9ec936beae12 is a rejected alternative in Considered, not a behaviour graduate keeps"
+}

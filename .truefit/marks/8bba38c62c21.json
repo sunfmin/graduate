@@ -1,0 +1,6 @@
+{
+  "mark": "promise",
+  "sentence": "An entry is never removed or renamed: answers name it by id.",
+  "source": "docs/adr/0002-production-catalog.md:10",
+  "why": "9ec936beae12 is a rejected alternative in Considered, not a behaviour graduate keeps"
+}
