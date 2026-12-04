@@ -26,7 +26,7 @@ pub fn handle(request: Request) -> Answer {
             version: catalog::VERSION,
             entries: catalog::ENTRIES.to_vec(),
         }),
-        Request::Init { demo, dir, dry_run } => initialise(&demo, Path::new(&dir), dry_run),
+        Request::Init { demo, dir, dry_run } => initialise(demo, Path::new(&dir), dry_run),
         Request::InventoryCheck { dir } => check_inventory(Path::new(&dir)),
         Request::Parity { dir } => parity::check(Path::new(&dir)),
         Request::Coverage { dir } => coverage::check(Path::new(&dir)),
@@ -48,26 +48,39 @@ fn doctor() -> Vec<Finding> {
 }
 
 /// `graduate init`: reads the product, decides, fetches the demo before
-/// any file is written, then writes each file whole.
-fn initialise(demo: &Demo, dir: &Path, dry_run: bool) -> Result<Answer, Fault> {
+/// any file is written, then writes each file whole. Given no demo, it
+/// takes the one `graduate.toml` pins and only fetches it.
+fn initialise(given: Option<Demo>, dir: &Path, dry_run: bool) -> Result<Answer, Fault> {
     product(dir)?;
-    let checkout = dir.join(demo.checkout());
-    let seen = Seen {
-        config: read(&dir.join(init::CONFIG))?,
-        files: init::EMPTY.map(|(p, _)| dir.join(p).exists()),
-        gitignore: read(&dir.join(init::GITIGNORE))?,
-        checkout_at: git::head(&checkout),
+    let config = read(&dir.join(init::CONFIG))?;
+    let (demo, plan) = match given {
+        Some(demo) => {
+            let seen = Seen {
+                config,
+                files: init::EMPTY.map(|(p, _)| dir.join(p).exists()),
+                gitignore: read(&dir.join(init::GITIGNORE))?,
+                checkout_at: git::head(&dir.join(demo.checkout())),
+            };
+            let plan = init::plan(&demo, &seen)?;
+            (demo, plan)
+        }
+        None => {
+            let demo = init::pinned(config.as_deref())?;
+            let at = git::head(&dir.join(demo.checkout()));
+            let plan = init::fetch_only(&demo, at.as_deref());
+            (demo, plan)
+        }
     };
-    let plan = init::plan(demo, &seen)?;
+    let checkout = dir.join(demo.checkout());
     if !dry_run {
         if plan.fetch {
-            fetch(demo, &checkout)?;
+            fetch(&demo, &checkout)?;
         }
         for write in &plan.writes {
             write_whole(&dir.join(write.path), &write.text)?;
         }
     }
-    Ok(Answer::init(demo, &plan, dry_run))
+    Ok(Answer::init(&demo, &plan, dry_run))
 }
 
 /// `graduate inventory check`: reads the pin, the inventory and the ignore
@@ -141,7 +154,7 @@ fn not_initialised(why: String) -> Fault {
         code: Refusal::NotInitialised,
         message: format!("the product is not initialised: {why}"),
         fix: String::from(
-            "run `graduate init --demo <git-url>@<commit>` in the product, with the demo graduate/graduate.toml pins",
+            "run `graduate init` in the product, which checks out the demo graduate/graduate.toml pins; where that file does not exist yet, `graduate init --demo <git-url>@<commit>`",
         ),
     }
 }
