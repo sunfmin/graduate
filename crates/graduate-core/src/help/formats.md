@@ -1,0 +1,63 @@
+graduate keeps four files in the product's `graduate/` directory, each written by hand or by an agent and read by graduate, as the examples below show.
+
+`graduate init` writes each one that is absent, the last three empty. What the files mean is [the model](help:model). Paths in them are relative to the demo's top (evidence, ignore) or the product's (`adr:`).
+
+## `{const:CONFIG}`
+
+Pins the demo: its git URL and one commit, in full. Only `init` writes it; to move the pin, edit it.
+
+```toml
+[demo]
+url = "https://github.com/someone/mealdemo"
+commit = "0123456789abcdef0123456789abcdef01234567"
+```
+
+## `{const:INVENTORY}`
+
+The demo's items. Each has its `id`, `<kind>/<name>`, what it does in a sentence, and its evidence: a file of the demo, or lines of it as `<file>:<line>` or `<file>:<from>-<to>`.
+
+```yaml
+items:
+  - id: screen/meal-plan
+    what: The week's meals, a row a day; a tap swaps a meal.
+    evidence:
+      - ios/MealPlanView.swift
+  - id: rule/servings
+    what: Each recipe is scaled to the household's size.
+    evidence:
+      - ios/Recipe.swift:40-72
+```
+
+## `{const:PARITY}`
+
+Where each item goes: under `demo:` each demo item, under `product:` each catalog item no demo item's `to:` names. An entry has exactly one of `to:`, `dropped:` with `adr:`, `added:` with `adr:` (product items only), and `later:`, an issue as `<checkout>#<n>`. A `flow`'s `to:` also names, as `trot:`, the trot flow that walks it on the product.
+
+```yaml
+demo:
+  screen/meal-plan:
+    to: [screen/WeekPlan, endpoint/listMeals]
+  flow/swap-meal:
+    to: [screen/WeekPlan, endpoint/swapMeal]
+    trot: apps/ios/trot/swap-meal.yaml
+  rule/servings:
+    dropped: Recipes are scaled on the server from the household record.
+    adr: docs/adr/0004-servings-on-server.md
+  integration/push:
+    later: mealproduct#12
+product:
+  endpoint/healthz:
+    added: The load balancer probes it.
+    adr: docs/adr/0002-health-probe.md
+```
+
+## `{const:IGNORE}`
+
+The demo's files no item cites, each glob (`*` within a directory, `**` across them) with why.
+
+```yaml
+ignore:
+  - glob: android/**
+    why: The product ships on iOS only.
+  - glob: "**/*.png"
+    why: Art the product redraws; each screen cites its own.
+```

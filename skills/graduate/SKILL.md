@@ -1,6 +1,6 @@
 ---
 name: graduate
-description: Use when a task needs `graduate`. Say here what it is for, and when an agent should reach for it.
+description: "Use when a demo (a prototype someone built to show an idea) is being taken to a production product, to pin the demo, inventory what it does with evidence, and account for each item in the product: taken over, dropped by a decision, or owed by an issue."
 ---
 
 # graduate

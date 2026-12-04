@@ -1,0 +1,44 @@
+# graduate
+
+graduate holds a product to account for the demo it graduates from: each thing the demo does is taken over, dropped by a decision, or owed by an issue.
+
+## Language
+
+**demo**:
+What someone without a developer's training built to show an idea, pinned to one commit of its repository. It runs, but it is no reference.
+_Avoid_: prototype, legacy, source
+
+**product**:
+What ships: one repository holding `server/`, `apps/` and `graduate/`, built on purpose to differ from the demo.
+_Avoid_: rebuild, target
+
+**item**:
+One thing a side does, named `<kind>/<name>`: what the parity map gives a place.
+_Avoid_: feature, capability
+
+**kind**:
+What an item is: `screen`, `flow`, `endpoint`, `data`, `rule`, `integration` or `config`, the part of its name before `/`.
+_Avoid_: type, category
+
+**evidence**:
+The files of the demo, or lines of them, that show an item, cited in the inventory.
+
+**inventory**:
+The demo's items, each with its evidence, in graduate/inventory/demo.yaml; an agent writes it.
+
+**ignore**:
+A glob of demo files that no item cites, with why, in graduate/ignore.yaml.
+
+**catalog**:
+The product's items, read by graduate from the product itself, never written by hand.
+_Avoid_: product inventory
+
+**parity map**:
+graduate/parity.yaml: each item's one place, `to:`, `dropped:` or `added:` with `adr:`, or `later:` with an issue.
+
+**gap**:
+What graduate finds unaccounted for: an item with no place or two, a place that names nothing, or a demo file neither cited nor ignored.
+_Avoid_: finding, diff
+
+**verified / declared**:
+A flow's `to:` is verified once the trot flow it names passes on the product, declared until then.

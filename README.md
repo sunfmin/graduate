@@ -1,6 +1,6 @@
 # graduate
 
-`graduate` is a command-line tool whose first reader is an AI agent. Say here, in a sentence or two, what it does and for whom.
+`graduate` is a command-line tool whose first reader is an AI agent. It takes a demo, built to show an idea, to a product that ships, and holds the product to account for it: every screen, flow, endpoint, record, rule, integration and setting of the demo is taken over, dropped by a decision, or owed by an issue, and every file of the demo is cited or ignored. The model and its words are in [the glossary](GLOSSARY.md) and [its decision](docs/adr/0001-demo-to-product.md).
 
 ## Install
 

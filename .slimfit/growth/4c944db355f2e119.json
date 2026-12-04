@@ -1,0 +1,10 @@
+{
+  "tree": "108190659f0d9d3e928e97d91dad03bac4e03b25+7b2d1f77825a6cbd",
+  "lines": 470,
+  "serves": "graduate#1",
+  "considered": "reusing a toml crate for graduate.toml (refused: not in agent-cli's few dependencies, Flux cannot check it), migr2qortex's Go parity code (another language, not to be depended on), and dropping the doctor git check (kept: init needs git)",
+  "reviewer": "codex:01a23fb8-4b53-7a30-9858-db1c2296d32a:default",
+  "author": "claude-code:eb30b1b9-c007-54e0-a39f-7d565f1c5a27:opus",
+  "cut": "In crates/graduate-core/src/init.rs, put the three scaffold paths and contents in one shared array and replace the commit character loop with an ASCII hex predicate while retaining the length check. In crates/graduate-service/src/lib.rs, use that array for existence checks and share the partial-checkout cleanup across clone and checkout failures, keeping their distinct refusal messages. In crates/graduate-service/src/git.rs, reuse one directory-scoped runner for rev-parse, cat-file, and checkout.",
+  "answer": "made every cut: init::EMPTY holds the three paths with their texts and the service checks existence from it; Commit::new checks hex with bytes().all; fetch removes the partial checkout in one place for both refusals; git.rs runs rev-parse, cat-file and checkout through in_dir. The rest is the issue's: ADR, glossary, two help topics, init and its tests"
+}
