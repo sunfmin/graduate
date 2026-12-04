@@ -38,7 +38,7 @@ pub fn check(dir: &Path) -> Result<Answer, Fault> {
         .unwrap_or_else(|| OsString::from(parity::TRACKER));
     for issue in issues {
         let state = ask(&tracker, &issue)?;
-        seen.issues.insert(issue.to_string(), state);
+        seen.issues.insert(issue, state);
     }
     let demo: Vec<String> = inventory.items.into_iter().map(|item| item.id).collect();
     let against = Against {
@@ -55,21 +55,22 @@ pub fn check(dir: &Path) -> Result<Answer, Fault> {
 /// product's trot ledger.
 fn surface(dir: &Path, sources: &init::Sources) -> Result<Surface, Fault> {
     let mut surface = Surface::default();
-    if let Some(server) = &sources.server {
-        let text = run(dir, "server", server)?;
-        surface.add_openapi(&text).map_err(|why| {
-            unreadable(
-                "server",
-                server,
-                &format!("its OpenAPI does not read: {why}"),
-            )
-        })?;
-    }
-    if let Some(app) = &sources.app {
-        let text = run(dir, "app", app)?;
-        surface.add_app(&text).map_err(|why| {
-            unreadable("app", app, &format!("its inventory does not read: {why}"))
-        })?;
+    let commands: [(
+        &str,
+        &Option<String>,
+        &str,
+        fn(&mut Surface, &str) -> Result<(), String>,
+    ); 2] = [
+        ("server", &sources.server, "OpenAPI", Surface::add_openapi),
+        ("app", &sources.app, "inventory", Surface::add_app),
+    ];
+    for (key, line, what, add) in commands {
+        if let Some(line) = line {
+            let text = run(dir, key, line)?;
+            add(&mut surface, &text).map_err(|why| {
+                unreadable(key, line, &format!("its {what} does not read: {why}"))
+            })?;
+        }
     }
     let flows = dir.join(parity::FLOWS);
     let entries = match fs::read_dir(&flows) {

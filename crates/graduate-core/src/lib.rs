@@ -171,10 +171,13 @@ impl Refusal {
     /// The exit code a command refused for this reason exits with.
     pub fn exit_code(self) -> ExitCode {
         match self {
-            Refusal::Usage | Refusal::DemoSpec | Refusal::NoProduct => ExitCode::new(2),
-            Refusal::TrackerUnreachable => ExitCode::new(2),
-            Refusal::DemoUnreachable | Refusal::NoSuchCommit => ExitCode::new(3),
-            Refusal::SurfaceUnreadable => ExitCode::new(3),
+            Refusal::Usage
+            | Refusal::DemoSpec
+            | Refusal::NoProduct
+            | Refusal::TrackerUnreachable => ExitCode::new(2),
+            Refusal::DemoUnreachable | Refusal::NoSuchCommit | Refusal::SurfaceUnreadable => {
+                ExitCode::new(3)
+            }
             Refusal::BadConfig | Refusal::PinnedElsewhere => ExitCode::new(4),
             Refusal::NotInitialised | Refusal::BadFile => ExitCode::new(4),
             Refusal::Io => ExitCode::new(5),

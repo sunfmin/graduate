@@ -79,8 +79,8 @@ impl Side {
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct Entry {
     pub to: Option<Vec<String>>,
-    pub dropped: Option<String>,
-    pub added: Option<String>,
+    pub dropped: bool,
+    pub added: bool,
     pub adr: Option<String>,
     pub later: Option<String>,
 }
@@ -173,23 +173,24 @@ fn entry(node: &Yaml) -> Result<Entry, String> {
     };
     let mut entry = Entry::default();
     for (key, value) in hash {
-        let text = || value.as_str().map(str::to_owned);
-        let not_text = |key: &str| format!("its `{key}` is not a string");
-        match key.as_str() {
-            Some("to") => entry.to = Some(names(value).ok_or_else(|| not_text("to"))?),
-            Some("trot") => {
-                text().ok_or_else(|| not_text("trot"))?;
-            }
-            Some("dropped") => entry.dropped = Some(text().ok_or_else(|| not_text("dropped"))?),
-            Some("added") => entry.added = Some(text().ok_or_else(|| not_text("added"))?),
-            Some("adr") => entry.adr = Some(text().ok_or_else(|| not_text("adr"))?),
-            Some("later") => entry.later = Some(text().ok_or_else(|| not_text("later"))?),
-            _ => {
-                return Err(format!(
-                    "it has `{}`, none of `to`, `trot`, `dropped`, `added`, `adr` and `later`",
-                    key.as_str().unwrap_or("a key that is not a string")
-                ));
-            }
+        let key = key.as_str().unwrap_or("a key that is not a string");
+        if !matches!(key, "to" | "trot" | "dropped" | "added" | "adr" | "later") {
+            return Err(format!(
+                "it has `{key}`, none of `to`, `trot`, `dropped`, `added`, `adr` and `later`"
+            ));
+        }
+        let not_text = || format!("its `{key}` is not a string");
+        if key == "to" {
+            entry.to = Some(names(value).ok_or_else(not_text)?);
+            continue;
+        }
+        let text = value.as_str().ok_or_else(not_text)?;
+        match key {
+            "dropped" => entry.dropped = true,
+            "added" => entry.added = true,
+            "adr" => entry.adr = Some(text.to_owned()),
+            "later" => entry.later = Some(text.to_owned()),
+            _ => {}
         }
     }
     Ok(entry)
@@ -269,7 +270,7 @@ pub enum State {
 /// --brief`: its `status`, `closed` or any other; or a refusal whose code is
 /// `no_issue`. Anything else is no answer.
 pub fn state(stdout: &str) -> Option<State> {
-    let top = YamlLoader::load_from_str(stdout).ok()?.into_iter().next()?;
+    let top = json(stdout).ok()?;
     if let Some(status) = top["status"].as_str() {
         return Some(if status == "closed" {
             State::Closed
@@ -397,7 +398,7 @@ pub struct Seen {
     /// The `adr:` paths that are files of the product.
     pub adrs: BTreeSet<String>,
     /// The state of each `later:` issue, as the tracker answered.
-    pub issues: BTreeMap<String, State>,
+    pub issues: BTreeMap<Issue, State>,
 }
 
 /// What `check` holds the map against: the demo items' ids, the surface,
@@ -481,8 +482,8 @@ fn check_entry<'a>(
 ) {
     let places = [
         entry.to.is_some(),
-        entry.dropped.is_some(),
-        entry.added.is_some(),
+        entry.dropped,
+        entry.added,
         entry.later.is_some(),
     ];
     let given = places.iter().filter(|p| **p).count();
@@ -498,12 +499,9 @@ fn check_entry<'a>(
         findings.push(no_place(side, id));
     }
     let wrong = match side {
-        Side::Product => (entry.to.is_some() || entry.dropped.is_some())
+        Side::Product => (entry.to.is_some() || entry.dropped)
             .then_some("a surface item takes `added:` with `adr:`, or `later:`"),
-        Side::Demo | Side::Catalog => entry
-            .added
-            .is_some()
-            .then_some("only a surface item is `added:`; this one takes `to:`, `dropped:` with `adr:`, or `later:`"),
+        Side::Demo | Side::Catalog => entry.added.then_some("only a surface item is `added:`; this one takes `to:`, `dropped:` with `adr:`, or `later:`"),
     };
     if let Some(fix) = wrong {
         findings.push(found(
@@ -540,7 +538,7 @@ fn check_entry<'a>(
 /// `added:`, or one that names no file of the product.
 fn check_adr(id: &str, entry: &Entry, seen: &Seen, findings: &mut Vec<Found>) {
     match entry.adr.as_deref() {
-        None if entry.dropped.is_some() || entry.added.is_some() => findings.push(found(
+        None if entry.dropped || entry.added => findings.push(found(
             Flaw::NoAdr,
             id,
             format!("{id} is dropped or added with no `adr:`"),
@@ -568,7 +566,7 @@ fn check_later(id: &str, later: &str, seen: &Seen, findings: &mut Vec<Found>) {
         ));
         return;
     };
-    match seen.issues.get(&issue.to_string()) {
+    match seen.issues.get(&issue) {
         Some(State::Closed) => findings.push(found(
             Flaw::ClosedLater,
             id,
@@ -673,11 +671,9 @@ mod tests {
             adrs: ["docs/adr/0004-servings.md", "docs/adr/0005-swap.md"]
                 .map(String::from)
                 .into(),
-            issues: BTreeMap::from([
-                (String::from("product#1"), State::Open),
-                (String::from("product#2"), State::Closed),
-                (String::from("product#3"), State::Missing),
-            ]),
+            issues: [(1, State::Open), (2, State::Closed), (3, State::Missing)]
+                .map(|(n, state)| (Issue::parse(&format!("product#{n}")).unwrap(), state))
+                .into(),
         }
     }
 
@@ -688,25 +684,26 @@ mod tests {
     }
 
     fn check_with(map: &str, version: Option<u32>, answered: bool) -> Vec<(Flaw, String)> {
+        let Answer::Parity { findings, .. } = answer(map, version, answered) else {
+            panic!("check answers parity");
+        };
+        findings.into_iter().map(|f| (f.code, f.item)).collect()
+    }
+
+    /// `check`'s answer to `map`, its catalog answered where `answered`.
+    fn answer(map: &str, version: Option<u32>, answered: bool) -> Answer {
         let text = if answered {
             format!("{map}catalog:\n{}", catalog_answered())
         } else {
             map.to_owned()
         };
-        let parity = Parity::read(&text).unwrap();
-        let demo = DEMO.map(String::from);
-        let surface = surface();
-        let seen = seen();
         let against = Against {
-            demo: &demo,
-            surface: &surface,
+            demo: &DEMO.map(String::from),
+            surface: &surface(),
             version,
-            seen: &seen,
+            seen: &seen(),
         };
-        let Answer::Parity { findings, .. } = check(&parity, &against) else {
-            panic!("check answers parity");
-        };
-        findings.into_iter().map(|f| (f.code, f.item)).collect()
+        check(&Parity::read(&text).unwrap(), &against)
     }
 
     fn one(code: Flaw, item: &str) -> Vec<(Flaw, String)> {
@@ -716,20 +713,12 @@ mod tests {
     #[test]
     fn a_whole_map_finds_nothing_and_counts_each_side() {
         assert_eq!(check_map(WHOLE), []);
-        let parity = Parity::read(&format!("{WHOLE}catalog:\n{}", catalog_answered())).unwrap();
-        let demo = DEMO.map(String::from);
-        let against = Against {
-            demo: &demo,
-            surface: &surface(),
-            version: Some(1),
-            seen: &seen(),
-        };
         let Answer::Parity {
             demo,
             surface,
             catalog,
             ..
-        } = check(&parity, &against)
+        } = answer(WHOLE, Some(1), true)
         else {
             panic!("check answers parity");
         };
