@@ -357,3 +357,10 @@ fn inventory_check_of_a_product_not_initialised_is_refused_with_its_fix() {
         "{answer}"
     );
 }
+
+#[test]
+fn catalog_lists_the_catalog_it_was_built_with_and_exits_0() {
+    use graduate_core::catalog::{ENTRIES, VERSION};
+    let expected = serde_json::json!({ "version": VERSION, "entries": ENTRIES });
+    assert_eq!(run(binary(&["catalog"])), (expected, 0));
+}

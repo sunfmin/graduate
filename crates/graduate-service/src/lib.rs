@@ -8,7 +8,7 @@ use std::{
 };
 
 use graduate_core::{
-    Answer, Fault, Finding, Refusal, Request,
+    Answer, Fault, Finding, Refusal, Request, catalog,
     init::{self, Demo, Seen},
     inventory::{self, IgnoreList, Inventory},
 };
@@ -19,6 +19,10 @@ mod git;
 pub fn handle(request: Request) -> Answer {
     let answered = match request {
         Request::Doctor => Ok(Answer::Doctor { findings: doctor() }),
+        Request::Catalog => Ok(Answer::Catalog {
+            version: catalog::VERSION,
+            entries: catalog::ENTRIES.to_vec(),
+        }),
         Request::Init { demo, dir, dry_run } => initialise(&demo, Path::new(&dir), dry_run),
         Request::InventoryCheck { dir } => check_inventory(Path::new(&dir)),
     };
@@ -64,7 +68,7 @@ fn initialise(demo: &Demo, dir: &Path, dry_run: bool) -> Result<Answer, Fault> {
 /// by lines, looks for each ledger file cited, and asks the pure crate.
 fn check_inventory(dir: &Path) -> Result<Answer, Fault> {
     product(dir)?;
-    let demo = Demo::read_config(&initialised(dir, init::CONFIG)?)?;
+    let demo = init::Config::read(&initialised(dir, init::CONFIG)?)?.demo;
     let inventory = Inventory::read(&initialised(dir, init::INVENTORY)?)?;
     let ignore = IgnoreList::read(&initialised(dir, init::IGNORE)?)?;
     let checkout = dir.join(demo.checkout());

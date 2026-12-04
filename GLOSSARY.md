@@ -29,9 +29,13 @@ The demo's items, each with its evidence, in graduate/inventory/demo.yaml; an ag
 **ignore**:
 A glob of demo files that no item cites, with why, in graduate/ignore.yaml.
 
-**catalog**:
+**surface**:
 The product's items, read by graduate from the product itself, never written by hand.
-_Avoid_: product inventory
+_Avoid_: catalog, product inventory
+
+**catalog**:
+What every product needs before it ships, whatever its demo did, compiled into graduate with a version: each entry `<domain>/<name>` with why and how it counts as done. A product answers each entry as it answers a demo item.
+_Avoid_: checklist, requirements
 
 **parity map**:
 graduate/parity.yaml: each item's one place, `to:`, `dropped:` or `added:` with `adr:`, or `later:` with an issue.

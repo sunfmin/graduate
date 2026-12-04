@@ -14,16 +14,20 @@ An **item** is one thing a side does, named `<kind>/<name>`. Its **kind** is one
 
 The demo's items are its **inventory**, `{const:INVENTORY}`. An agent writes it, reading the demo at its commit, and gives each item its **evidence**: the files, or lines of them, that show the item, or a file of the product's trot ledger that walks it. `graduate inventory check` checks that each cited file exists at the commit and each cited line within it.
 
-The product's items are its **catalog**. graduate reads it, never an agent: its endpoints from the server's own `help openapi`, its screens from the app's `agent-xcode inventory`.
+The product's items are its **surface**. graduate reads it, never an agent: its endpoints from the server's own `help openapi`, its screens from the app's `agent-xcode inventory`.
 
 ## Every item has one place
 
 The **parity map**, `{const:PARITY}`, gives each item exactly one place:
 
-- A demo item is `to:` the catalog items that do it in the product; or `dropped:`, why, with `adr:` the product's decision record that decided it; or `later:`, the issue that brings it.
-- A catalog item that no demo item's `to:` names is `added:`, why, with `adr:` the decision that added it; or `later:`, the issue that settles it.
+- A demo item is `to:` the surface items that do it in the product; or `dropped:`, why, with `adr:` the product's decision record that decided it; or `later:`, the issue that brings it.
+- A surface item that no demo item's `to:` names is `added:`, why, with `adr:` the decision that added it; or `later:`, the issue that settles it.
 
-An item with no place, or with two, is a **gap**. So is a `to:` naming a catalog item the product no longer has, an `adr:` naming no file of the product, and a `later:` whose issue is closed: once it closes, the item takes its real place.
+An item with no place, or with two, is a **gap**. So is a `to:` naming a surface item the product no longer has, an `adr:` naming no file of the product, and a `later:` whose issue is closed: once it closes, the item takes its real place.
+
+## The catalog
+
+What a product needs that its demo never had (sign-in, payment, operations, backups, store review) is graduate's own [catalog](help:catalog): each entry is answered as a demo item is, and one left unanswered is a gap.
 
 ## No file is left out
 

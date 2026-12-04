@@ -13,7 +13,7 @@ use clap::{CommandFactory, FromArgMatches, Parser, Subcommand, error::ErrorKind}
 
 // Apart from the imports above, so its place does not hang on the name.
 use graduate_core::{
-    Answer, ExitCode as Exit, Formats, Model, Refusal, Request, init,
+    Answer, Catalog, ExitCode as Exit, Formats, Model, Refusal, Request, catalog, init,
     inventory::{self, Flaw, Kind},
 };
 #[cfg(feature = "local")]
@@ -37,7 +37,7 @@ const VERSION: &str = match option_env!("GRADUATE_RELEASE") {
 ///
 /// A check that finds anything answers its findings, not a refusal, and exits {const:FOUND}.
 ///
-/// Read [the model](help:model) and [the files](help:formats) first. Run `graduate <command> --help` before a command's first run; start with `graduate doctor`, then `graduate init` in the product's repository.
+/// Read [the model](help:model), [the files](help:formats) and [the catalog](help:catalog) first. Run `graduate <command> --help` before a command's first run; start with `graduate doctor`, then `graduate init` in the product's repository.
 #[derive(Parser)]
 #[command(name = "graduate", version = VERSION)]
 #[command(verbatim_doc_comment, disable_help_subcommand = true)]
@@ -53,6 +53,20 @@ enum Command {
     /// It reads the machine `handle` runs on. It answers `{"findings": [{"finding": "…", "fix": "…"}]}`, an empty list when all is well, and exits 0 either way.
     #[command(next_help_heading = "Run by the agent", verbatim_doc_comment)]
     Doctor,
+    /// Lists the catalog: what every product needs before it ships, each entry with why and how it counts as done.
+    ///
+    /// It reads nothing and changes nothing: the catalog is compiled into graduate. What the catalog is, how a product answers it, and how an entry is added are [the catalog](help:catalog).
+    ///
+    /// ## What it answers
+    ///
+    /// ```json
+    /// {"version": 1, "entries": [{"id": "account/apple", "domain": "account", "title": "Sign in with Apple", "why": "App Store review requires it of an iOS app that offers another third-party sign-in.", "done": "A user signs in with Apple on a device, including with a hidden relay address, and the server verifies Apple's identity token.", "since": 1}]}
+    /// ```
+    ///
+    /// - `version`: the catalog version this graduate holds.
+    /// - `entries`: every entry, grouped by domain; `since` is the version that added it.
+    #[command(next_help_heading = "Run by the agent", verbatim_doc_comment)]
+    Catalog,
     /// Pins the demo in the product's repository, writes graduate's files where they are absent, and checks the demo out.
     ///
     /// Run it once, in the product's repository, before an agent writes the inventory. It reads `--dir` and clones `--demo`'s URL with `git`; it writes `{const:CONFIG}` and the empty `{const:INVENTORY}`, `{const:PARITY}` and `{const:IGNORE}` ([the files](help:formats)), adds `.work/` to `.gitignore`, and checks the demo out at its commit under `{const:CHECKOUTS}/<commit>/`, where nothing commits it. It writes only what is absent, so run again it changes nothing; it never rewrites a file that exists.
@@ -150,6 +164,7 @@ fn help() -> Help {
         .table::<Kind>("kind")
         .topic::<Model>()
         .topic::<Formats>()
+        .topic::<Catalog>()
         .constant("CONFIG", init::CONFIG)
         .constant("INVENTORY", init::INVENTORY)
         .constant("PARITY", init::PARITY)
@@ -157,6 +172,7 @@ fn help() -> Help {
         .constant("CHECKOUTS", init::CHECKOUTS)
         .constant("LEDGER", inventory::LEDGER)
         .constant("FOUND", Exit::FOUND.get())
+        .constant("CATALOG_VERSION", catalog::VERSION)
 }
 
 /// What the binary prints: Markdown help, or one JSON answer.
@@ -218,6 +234,7 @@ fn run(args: impl IntoIterator<Item = OsString>) -> Printed {
             };
         }
         Command::Doctor => Request::Doctor,
+        Command::Catalog => Request::Catalog,
         Command::Init { demo, dir, dry_run } => match init::Demo::parse(&demo) {
             Ok(demo) => Request::Init {
                 demo,
@@ -264,7 +281,7 @@ mod tests {
     fn the_manuals_config_reads() {
         let blocks = agent_help::code_blocks(&super::help(), "toml");
         assert_eq!(blocks.len(), 1);
-        graduate_core::init::Demo::read_config(&blocks[0].code).unwrap();
+        graduate_core::init::Config::read(&blocks[0].code).unwrap();
     }
 
     /// clap refuses a malformed command tree here, not when a run reaches it.
