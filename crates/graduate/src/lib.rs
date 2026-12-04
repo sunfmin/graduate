@@ -12,7 +12,10 @@ use agent_help::Help;
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand, error::ErrorKind};
 
 // Apart from the imports above, so its place does not hang on the name.
-use graduate_core::{Answer, Catalog, Formats, Model, Refusal, Request, catalog, init};
+use graduate_core::{
+    Answer, Catalog, ExitCode as Exit, Formats, Model, Refusal, Request, catalog, init,
+    inventory::{self, Flaw, Kind},
+};
 #[cfg(feature = "local")]
 use graduate_service as service;
 
@@ -31,6 +34,8 @@ const VERSION: &str = match option_env!("GRADUATE_RELEASE") {
 /// Every command prints one JSON object on stdout. A refused command prints `{"error": "…", "faults": [{"code", "message", "fix"}]}` and exits non-zero; its codes:
 ///
 /// {table:refusal}
+///
+/// A check that finds anything answers its findings, not a refusal, and exits {const:FOUND}.
 ///
 /// Read [the model](help:model), [the files](help:formats) and [the catalog](help:catalog) first. Run `graduate <command> --help` before a command's first run; start with `graduate doctor`, then `graduate init` in the product's repository.
 #[derive(Parser)]
@@ -95,6 +100,13 @@ enum Command {
         #[command(flatten)]
         dry_run: agent_help::DryRun,
     },
+    /// Works on the demo's inventory, which an agent writes: `graduate inventory check` holds it to the demo.
+    #[command(
+        next_help_heading = "Run by the agent",
+        verbatim_doc_comment,
+        subcommand
+    )]
+    Inventory(InventoryCommand),
     /// Shows one topic of this manual, or all of it.
     ///
     /// `graduate help all` shows the whole manual. With no topic it answers what `graduate --help` does.
@@ -106,10 +118,50 @@ enum Command {
     },
 }
 
+/// `graduate inventory`'s commands.
+#[derive(Subcommand)]
+enum InventoryCommand {
+    /// Checks the inventory and the ignore list against the demo at its commit, and answers every finding with its fix.
+    ///
+    /// Run it after `graduate init`, and again after each change to `{const:INVENTORY}` or `{const:IGNORE}` ([the files](help:formats)), until it finds nothing. It reads, in `--dir`, `{const:CONFIG}`, those two files, the demo's checkout under `{const:CHECKOUTS}/<commit>/` (with `git`, at the commit pinned, never its working files), and each `trot:` file under the product's `{const:LEDGER}`; it writes nothing.
+    ///
+    /// It checks that each item has an id of its own, `<kind>/<name>` with a kind of [the model](help:model), and at least one evidence; that each cited file is in the demo at its commit, and cited lines are within it; that each `trot:` names a file of the product's trot ledger; that each ignore glob says why and matches some file; and that every file of the demo is cited (whole or by lines) or matched by an ignore glob.
+    ///
+    /// ## What it answers
+    ///
+    /// ```json
+    /// {"findings": [{"code": "uncovered", "file": "android/build.gradle", "message": "android/build.gradle is neither cited nor ignored", "fix": "cite it, or lines of it, in some item's evidence in {const:INVENTORY}, or ignore it with why in {const:IGNORE}"}], "covered": 90, "ignored": 1764, "uncovered": 1}
+    /// ```
+    ///
+    /// - `findings`: each with its `code`, the `item` (its id) or `file` it is about where it is about one, `message` and `fix`; empty when all is well.
+    /// - `covered`: the demo's files some evidence cites.
+    /// - `ignored`: the files no evidence cites that an ignore glob matches.
+    /// - `uncovered`: the files neither cited nor ignored, each also a finding.
+    ///
+    /// It exits 0 with no findings and {const:FOUND} with any. The codes of its findings:
+    ///
+    /// {table:flaw}
+    ///
+    /// ## What trips you up
+    ///
+    /// - Evidence is a path from the demo's top: `<file>`, `<file>:<line>` or `<file>:<from>-<to>`, lines counted from 1; a directory is not a file.
+    /// - `*` matches within one directory and `**` across them: `docs/*` misses `docs/a/b.md`.
+    /// - `trot: <path>` is a path from the product's top, under `{const:LEDGER}`.
+    /// - A file both cited and ignored counts as covered; the glob still counts as matching.
+    #[command(next_help_heading = "Run by the agent", verbatim_doc_comment)]
+    Check {
+        /// The product's repository.
+        #[arg(long, default_value = ".", verbatim_doc_comment)]
+        dir: String,
+    },
+}
+
 /// The manual: every command, and the refusal codes.
 fn help() -> Help {
     Help::new(Cli::command())
         .table::<Refusal>("refusal")
+        .table::<Flaw>("flaw")
+        .table::<Kind>("kind")
         .topic::<Model>()
         .topic::<Formats>()
         .topic::<Catalog>()
@@ -118,6 +170,8 @@ fn help() -> Help {
         .constant("PARITY", init::PARITY)
         .constant("IGNORE", init::IGNORE)
         .constant("CHECKOUTS", init::CHECKOUTS)
+        .constant("LEDGER", inventory::LEDGER)
+        .constant("FOUND", Exit::FOUND.get())
         .constant("CATALOG_VERSION", catalog::VERSION)
 }
 
@@ -189,6 +243,7 @@ fn run(args: impl IntoIterator<Item = OsString>) -> Printed {
             },
             Err(fault) => return Printed::Answer(Answer::refused(vec![fault])),
         },
+        Command::Inventory(InventoryCommand::Check { dir }) => Request::InventoryCheck { dir },
     };
     Printed::Answer(transport(request))
 }

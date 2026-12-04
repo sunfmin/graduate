@@ -10,15 +10,9 @@ The product is one repository, a monorepo: its server under `server/`, its apps 
 
 An **item** is one thing a side does, named `<kind>/<name>`. Its **kind** is one of:
 
-- `screen`: a page or view a user sees.
-- `flow`: a path a user takes across screens to get something done.
-- `endpoint`: one operation a server answers.
-- `data`: a kind of record the side stores.
-- `rule`: a decision the side makes for the user (a limit, a default, a calculation).
-- `integration`: another system the side calls or is called by.
-- `config`: a setting the side is run with.
+{table:kind}
 
-The demo's items are its **inventory**, `{const:INVENTORY}`. An agent writes it, reading the demo at its commit, and gives each item its **evidence**: the files, or lines of them, that show the item. graduate checks that each cited file exists at the commit.
+The demo's items are its **inventory**, `{const:INVENTORY}`. An agent writes it, reading the demo at its commit, and gives each item its **evidence**: the files, or lines of them, that show the item, or a file of the product's trot ledger that walks it. `graduate inventory check` checks that each cited file exists at the commit and each cited line within it.
 
 The product's items are its **surface**. graduate reads it, never an agent: its endpoints from the server's own `help openapi`, its screens from the app's `agent-xcode inventory`.
 

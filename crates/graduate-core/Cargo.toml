@@ -11,7 +11,9 @@ agent-help.workspace = true
 flux-alloc.workspace = true
 flux-core.workspace = true
 flux-rs.workspace = true
+globset.workspace = true
 serde.workspace = true
+yaml-rust2.workspace = true
 # The JSON Schema of the Request and Answer, derived: what `graduate help
 # openapi` answers, in a tool with serve.
 schemars.workspace = true

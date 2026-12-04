@@ -21,7 +21,7 @@ What an item is: `screen`, `flow`, `endpoint`, `data`, `rule`, `integration` or 
 _Avoid_: type, category
 
 **evidence**:
-The files of the demo, or lines of them, that show an item, cited in the inventory.
+The files of the demo, or lines of them, that show an item, cited in the inventory; or a file of the product's trot ledger that walks it.
 
 **inventory**:
 The demo's items, each with its evidence, in graduate/inventory/demo.yaml; an agent writes it.
