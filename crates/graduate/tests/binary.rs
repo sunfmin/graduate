@@ -27,6 +27,27 @@ fn doctor_answers_its_findings_and_exits_0() {
 }
 
 #[test]
+fn doctor_without_git_finds_it_missing_with_its_fix() {
+    let empty = scratch("nogit");
+    let mut command = binary(&["doctor"]);
+    command.env("PATH", &empty);
+    let (answer, code) = run(command);
+    assert_eq!(code, 0, "{answer}");
+    let finding = &answer["findings"][0];
+    assert!(
+        finding["finding"]
+            .as_str()
+            .unwrap()
+            .contains("git --version"),
+        "{answer}"
+    );
+    assert!(
+        finding["fix"].as_str().unwrap().contains("install git"),
+        "{answer}"
+    );
+}
+
+#[test]
 fn version_answers_the_release_it_was_built_as() {
     let output = Command::new(BINARY).arg("--version").output().unwrap();
     let version = option_env!("GRADUATE_RELEASE");
@@ -212,6 +233,9 @@ fn init_of_a_commit_the_demo_lacks_is_refused_and_writes_nothing() {
         "{answer}"
     );
     assert_eq!(files(&product), Vec::new());
+    // The clone it refused is gone too, .git and all.
+    let partial = product.join(format!(".work/demo/.{missing}.partial"));
+    assert!(!partial.exists(), "{}", partial.display());
 }
 
 #[test]

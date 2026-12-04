@@ -1,0 +1,40 @@
+{
+  "tree": "70afb05f58107fb95ec37a6520c5abaacbfd7f02+910006bac7ad5068",
+  "picker": "codex:01a23fef-b7f8-7833-909b-00ece9eff8ba:default",
+  "author": "claude-code:b68cf3c7-c260-5cc3-a179-66f51a805670:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/graduate-core/src/init.rs:125:56: replace match guard commit.is_none() with true in Demo::read_config",
+        "why": "The config tests cover a valid pin and an unknown key, leaving a second commit key free to silently override the first.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-core/src/init.rs:147:9: replace && with || in url_is_plain",
+        "why": "The malformed specs still fail commit validation, so they miss empty URLs and URLs containing forbidden characters paired with a full commit.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-core/src/init.rs:265:20: replace || with && in Plan::changes",
+        "why": "The tests cover fetching and writing together and doing neither, leaving fetch-only and write-only plans free to report changed as false.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-service/src/lib.rs:122:5: replace remove_dir -> Result<(), Fault> with Ok(())",
+        "why": "The missing-commit test skips .git directories when walking files, so it can miss a partial clone left behind after refusal.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-service/src/git.rs:8:5: replace version -> Result<String, String> with Ok(String::new())",
+        "why": "Doctor ignores the version text, so an unconditional success can pass with Git installed while suppressing the finding when Git cannot run.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 476
+}
