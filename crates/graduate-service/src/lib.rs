@@ -18,6 +18,7 @@ mod git;
 pub fn handle(request: Request) -> Answer {
     match request {
         Request::Doctor => Answer::Doctor { findings: doctor() },
+        Request::Catalog => Answer::catalog(),
         Request::Init { demo, dir, dry_run } => match initialise(&demo, Path::new(&dir), dry_run) {
             Ok(answer) => answer,
             Err(fault) => Answer::refused(vec![fault]),

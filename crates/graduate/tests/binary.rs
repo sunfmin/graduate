@@ -244,3 +244,15 @@ fn init_dry_run_answers_what_it_would_and_writes_nothing() {
     );
     assert_eq!(files(&product), Vec::new());
 }
+
+#[test]
+fn catalog_lists_every_entry_with_how_it_is_done_and_exits_0() {
+    let (answer, code) = run(binary(&["catalog"]));
+    assert_eq!(code, 0);
+    assert_eq!(answer["version"], 1);
+    let entries = answer["entries"].as_array().unwrap();
+    assert!(entries.len() >= 27, "{answer}");
+    for entry in entries {
+        assert!(!entry["done"].as_str().unwrap().is_empty(), "{entry}");
+    }
+}
