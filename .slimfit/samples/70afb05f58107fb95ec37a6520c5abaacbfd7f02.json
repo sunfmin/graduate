@@ -1,0 +1,45 @@
+{
+  "tip": "70afb05f58107fb95ec37a6520c5abaacbfd7f02",
+  "from": "15479e10aee723349591309f1e4873b67c88049e",
+  "pool": 84,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/graduate-service/src/git.rs:29:5: replace check_out -> Result<String, String> with Ok(\"xyzzy\".into())",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-service/src/lib.rs:130:5: replace io_fault -> Fault with Default::default()",
+        "outcome": "unviable"
+      },
+      {
+        "name": "crates/graduate-core/src/init.rs:225:5: replace config_fault -> Fault with Default::default()",
+        "outcome": "unviable"
+      },
+      {
+        "name": "crates/graduate-service/src/git.rs:21:5: replace clone -> Result<String, String> with Ok(String::new())",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-core/src/init.rs:147:9: replace && with || in url_is_plain",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-core/src/init.rs:82:9: replace Demo::url -> &str with \"xyzzy\"",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-service/src/lib.rs:30:5: replace doctor -> Vec<Finding> with vec![Default::default()]",
+        "outcome": "unviable"
+      },
+      {
+        "name": "crates/graduate-service/src/lib.rs:19:5: replace handle -> Answer with Default::default()",
+        "outcome": "unviable"
+      },
+      {
+        "name": "crates/graduate-core/src/init.rs:182:9: replace Commit::as_str -> &str with \"xyzzy\"",
+        "outcome": "killed"
+      }
+    ]
+  }
+}

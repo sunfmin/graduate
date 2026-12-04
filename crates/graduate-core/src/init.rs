@@ -431,6 +431,44 @@ mod tests {
     }
 
     #[test]
+    fn a_config_with_a_second_commit_is_refused_naming_its_line() {
+        let text = format!("{}commit = \"{}\"\n", demo().config(), "f".repeat(40));
+        let fault = Config::read(&text).unwrap_err();
+        assert_eq!(fault.code, Refusal::BadConfig);
+        assert!(fault.message.contains("line 5"), "{}", fault.message);
+    }
+
+    #[test]
+    fn an_empty_or_unplain_url_is_refused_beside_a_full_commit() {
+        for url in [
+            "",
+            "https://h/a demo",
+            "https://h/\"demo",
+            "https://h/\\demo",
+        ] {
+            let fault = Demo::parse(&format!("{url}@{COMMIT}")).unwrap_err();
+            assert_eq!(fault.code, Refusal::DemoSpec, "{url}");
+        }
+    }
+
+    #[test]
+    fn a_plan_that_only_fetches_or_only_writes_changes() {
+        let write = Write {
+            path: CONFIG,
+            text: String::new(),
+        };
+        let fetch_only = Plan {
+            writes: Vec::new(),
+            fetch: true,
+        };
+        let write_only = Plan {
+            writes: vec![write],
+            fetch: false,
+        };
+        assert_eq!((fetch_only.changes(), write_only.changes()), (true, true));
+    }
+
+    #[test]
     fn an_empty_product_gets_every_file_and_the_demo() {
         let plan = plan(&demo(), &seen()).unwrap();
         let paths: Vec<_> = plan.writes.iter().map(|w| w.path).collect();
