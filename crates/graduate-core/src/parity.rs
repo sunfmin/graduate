@@ -814,6 +814,22 @@ mod tests {
         );
         let unanswered = places(answer(WHOLE, Some(0), true));
         assert_eq!(unanswered.catalog, at(0, 0, 0, 0, n));
+        assert_eq!(
+            (
+                whole.demo.items(),
+                whole.product.items(),
+                unanswered.catalog.items()
+            ),
+            (2, 3, n)
+        );
+        let empty_to = WHOLE.replace(
+            "    dropped: Scaled on the server.\n    adr: docs/adr/0004-servings.md\n",
+            "    to: []\n",
+        );
+        assert_eq!(
+            places(answer(&empty_to, Some(1), true)).demo,
+            at(1, 0, 0, 0, 1)
+        );
     }
 
     #[test]

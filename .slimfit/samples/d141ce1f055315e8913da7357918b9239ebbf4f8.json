@@ -1,0 +1,49 @@
+{
+  "tip": "d141ce1f055315e8913da7357918b9239ebbf4f8",
+  "from": "e346e8848f4a51dff62a748d0470c6e8755987d9",
+  "pool": 74,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/graduate-service/src/coverage.rs:35:5: replace checked -> Result<Answer, Fault> with Ok(Default::default())",
+        "outcome": "unviable"
+      },
+      {
+        "name": "crates/graduate-core/src/parity.rs:525:9: replace Places::items -> usize with 1",
+        "outcome": "survived"
+      },
+      {
+        "name": "crates/graduate-service/src/parity.rs:47:5: replace check -> Result<Answer, Fault> with Ok(Default::default())",
+        "outcome": "unviable"
+      },
+      {
+        "name": "crates/graduate-service/src/coverage.rs:20:5: replace check -> Result<Answer, Fault> with Ok(Default::default())",
+        "outcome": "unviable"
+      },
+      {
+        "name": "crates/graduate-core/src/report.rs:47:9: replace Account::gaps -> &[parity::Found] with Vec::leak(vec![Default::default()])",
+        "outcome": "unviable"
+      },
+      {
+        "name": "crates/graduate-core/src/next.rs:127:65: replace == with != in unplaced",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-core/src/parity.rs:514:55: delete ! in Places::count",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-core/src/report.rs:150:5: replace html -> String with \"xyzzy\".into()",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-service/src/report.rs:47:5: replace next -> Result<Answer, Fault> with Ok(Default::default())",
+        "outcome": "unviable"
+      },
+      {
+        "name": "crates/graduate-core/src/report.rs:39:9: replace Account::file_findings -> &[inventory::Found] with Vec::leak(vec![Default::default()])",
+        "outcome": "unviable"
+      }
+    ]
+  }
+}

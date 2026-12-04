@@ -321,7 +321,27 @@ mod tests {
             report.kinds,
             BTreeMap::from([(String::from("flow"), 1), (String::from("screen"), 1)])
         );
-        assert_eq!((report.files.covered, report.coverage.verified), (3, 1));
+        assert_eq!(
+            (
+                report.files.covered,
+                report.coverage.verified,
+                report.catalog_version
+            ),
+            (3, 1, 1)
+        );
+    }
+
+    #[test]
+    fn each_bar_draws_its_parts_as_wide_as_their_counts_with_a_legend() {
+        let account = account();
+        let page = html(&report(&account), &account);
+        for shown in [
+            "<span class=\"covered\" style=\"flex-grow: 3\"></span>",
+            "<span class=\"ignored\">ignored 2</span>",
+            "<span class=\"verified\" style=\"flex-grow: 1\"></span>",
+        ] {
+            assert!(page.contains(shown), "{shown} missing from {page}");
+        }
     }
 
     #[test]

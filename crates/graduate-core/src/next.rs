@@ -233,6 +233,14 @@ mod tests {
             gap(parity::Flaw::ClosedLater, "screen/c"),
             gap(parity::Flaw::NoPlace, &catalog),
         ];
+        let summaries: Vec<_> = unplaced(&found).into_iter().map(|t| t.summary).collect();
+        assert_eq!(
+            summaries,
+            [
+                "give the 1 catalog entries `graduate parity` finds a gap in their place",
+                "give the 2 screen items `graduate parity` finds a gap in their place"
+            ]
+        );
         let tasks: Vec<_> = unplaced(&found)
             .into_iter()
             .chain(closed(&found))
@@ -266,6 +274,23 @@ mod tests {
                 "inventory the 2 demo files of ui/ that are neither cited nor ignored"
             ]
         );
+    }
+
+    #[test]
+    fn a_declared_flow_names_each_file_its_lacks_touch_once() {
+        let lack = |name: &str| coverage::Missing {
+            code: coverage::Lack::Unchecked,
+            name: name.to_owned(),
+            message: format!("{name} m"),
+            fix: String::from("f"),
+        };
+        let flow = coverage::Covered {
+            item: String::from("flow/plan"),
+            state: coverage::State::Declared,
+            lacks: vec![lack("flow/plan"), lack("flow/plan"), lack("screen/x")],
+        };
+        let files: Vec<_> = declared(&[flow]).into_iter().map(|t| t.files).collect();
+        assert_eq!(files, [vec![format!("{FLOWS}/plan/"), PARITY.to_owned()]]);
     }
 
     #[test]
