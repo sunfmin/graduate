@@ -1,0 +1,7 @@
+{
+  "tree": "d71d4012a665bafbeea92651c53fe2c785cee8c4+d1fba762150c532c",
+  "picker": "codex:01a24608-ef8f-7b90-bfda-2dfc1dbf8857:default",
+  "author": "claude-code:fe85b443-b9ff-580d-9e0a-b4f0fbf3f38e:opus",
+  "none": "The sole mutant skips all OpenAPI processing, so the new test requiring both probe names to resolve would kill it.",
+  "added_lines": 15
+}
