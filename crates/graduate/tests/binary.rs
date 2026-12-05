@@ -988,3 +988,29 @@ fn help_formats_names_the_docfit_ignore_for_the_map_and_init_points_at_it() {
     let init = said(&["init", "--help"]);
     assert!(init.contains("docfit"), "{init}");
 }
+
+/// The stand-in tracker `graduate parity --help` gives, run as it is: an
+/// agent that copies it has a tracker graduate accepts.
+#[test]
+fn parity_help_s_stand_in_tracker_is_accepted() {
+    let output = binary(&["parity", "--help"])
+        .output()
+        .expect("the binary runs");
+    let help = String::from_utf8(output.stdout).expect("stdout is UTF-8");
+    let stub = help
+        .split_once("```sh\n")
+        .and_then(|(_, rest)| rest.split_once("```"))
+        .map(|(stub, _)| stub)
+        .unwrap_or_else(|| panic!("parity --help gives no stand-in tracker: {help}"));
+    let stub: String = stub
+        .trim_end()
+        .lines()
+        .map(|line| format!("{}\n", line.trim_start()))
+        .collect();
+    assert_eq!(stub.lines().count(), 3, "a three-line stand-in: {stub}");
+    let (product, tracker) = parity_product("parity-help-stub");
+    std::fs::write(&tracker, stub).unwrap();
+    let (answer, code) = run(parity(&product, &tracker));
+    assert_eq!(code, 0, "the help's stand-in, every issue open: {answer}");
+    assert_eq!(answer["findings"], serde_json::json!([]), "{answer}");
+}
