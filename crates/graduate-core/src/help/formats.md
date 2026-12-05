@@ -67,6 +67,12 @@ catalog:
     to: [screen/SignIn#apple]
 ```
 
+Each `later:` cites the local tracker, so a product that runs docfit finds the map red under its `local_ref` the first time a `later:` is added. The map is data: graduate reads it, and `graduate parity` asks the tracker for each ref's state. So the product's `docfit.toml` ignores it, in the list before its first table:
+
+```toml
+ignore = ["graduate/parity.yaml"]
+```
+
 ## `{const:IGNORE}`
 
 The demo's files no item cites, each glob (`*` within a directory, `**` across them) with why.
