@@ -4,3 +4,7 @@ name = "graduate"
 skeleton = 16
 with = []
 release = true
+
+[[departure]]
+rule = "state"
+adr = "docs/adr/0003-init-is-undone-by-git.md"
