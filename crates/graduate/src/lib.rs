@@ -111,6 +111,7 @@ enum Command {
     /// The surface's names, each one a `to:` may name ([the model](help:model)):
     ///
     /// - `endpoint/<operationId>`, each operation of the server's OpenAPI, its leading `/` dropped; `data/<schema>` and `data/<schema>#<field>`, each schema of it and each of its properties.
+    /// - `endpoint/healthz` and `endpoint/readyz`, where `[surface]` names a server: the health checks an agent-cli server always answers, outside its OpenAPI on purpose (`agent-cli help all`), so no operation of it names them. They are names only: a `to:` may name them, and neither needs a place.
     /// - `screen/<name>` and `screen/<name>#<identifier>`, each screen of the app's inventory, `{"screens": [{"name": "WeekPlan", "identifiers": ["plan.row"]}]}`, and each of its accessibility identifiers.
     /// - `flow/<name>`, each directory under `{const:FLOWS}/`.
     ///

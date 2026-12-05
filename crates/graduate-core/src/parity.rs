@@ -17,6 +17,9 @@ pub const FLOWS: &str = "trot/flows";
 pub const TRACKER_VAR: &str = "GRADUATE_TRACKER";
 /// The tracker asked for each `later:` issue, where `TRACKER_VAR` is unset.
 pub const TRACKER: &str = "factorium";
+/// The health checks every agent-cli server answers outside its OpenAPI, on
+/// purpose: each the name `endpoint/<path>` of a server's surface.
+pub const PROBES: [&str; 2] = ["healthz", "readyz"];
 
 /// What `graduate parity` finds unaccounted for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, agent_help::Help)]
@@ -307,7 +310,10 @@ impl Surface {
     /// Adds the server's OpenAPI document: each operation the endpoint
     /// `endpoint/<operationId>` (its leading `/` dropped), each schema the
     /// name `data/<schema>` and each of its fields (its own properties, and
-    /// those of each `oneOf`, `anyOf` and `allOf`) `data/<schema>#<field>`.
+    /// those of each `oneOf`, `anyOf` and `allOf`) `data/<schema>#<field>`;
+    /// and the health checks `PROBES`, which the server, an agent-cli tool,
+    /// answers outside its OpenAPI, each a name `endpoint/<probe>` but no
+    /// item, since no product chose them.
     pub fn add_openapi(&mut self, text: &str) -> Result<(), String> {
         let top = json(text)?;
         let Some(paths) = top["paths"].as_hash() else {
@@ -334,6 +340,9 @@ impl Surface {
                     self.names.insert(format!("data/{name}#{field}"));
                 }
             }
+        }
+        for probe in PROBES {
+            self.names.insert(format!("endpoint/{probe}"));
         }
         Ok(())
     }
@@ -897,6 +906,18 @@ mod tests {
                 "{name}"
             );
         }
+    }
+
+    #[test]
+    fn a_servers_health_checks_are_names_but_no_items() {
+        for probe in ["endpoint/healthz", "endpoint/readyz"] {
+            let map = WHOLE.replace("data/Meal#calories", probe);
+            assert_eq!(check_map(&map), [], "{probe}");
+            assert!(!surface().items.contains(probe), "{probe}");
+        }
+        let mut no_server = Surface::default();
+        no_server.add_flow("swap-meal");
+        assert!(!no_server.names.contains("endpoint/healthz"));
     }
 
     #[test]
