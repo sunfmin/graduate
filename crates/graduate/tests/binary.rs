@@ -952,3 +952,20 @@ fn next_all_answers_a_task_of_each_gap_and_none_once_all_are_closed() {
         "{answer}"
     );
 }
+
+#[test]
+fn parity_help_says_how_the_tracker_is_asked_and_what_answer_it_reads() {
+    let output = binary(&["parity", "--help"])
+        .output()
+        .expect("the binary runs");
+    let help = String::from_utf8(output.stdout).expect("stdout is UTF-8");
+    for said in [
+        "GRADUATE_TRACKER",
+        "issue show <checkout> <n> --brief",
+        r#"{"status": "closed"}"#,
+        r#"{"status": "open"}"#,
+        r#"{"faults": [{"code": "no_issue"}]}"#,
+    ] {
+        assert!(help.contains(said), "parity --help lacks {said}: {help}");
+    }
+}
