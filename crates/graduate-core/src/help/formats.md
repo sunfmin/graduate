@@ -58,10 +58,12 @@ demo:
     adr: docs/adr/0004-servings-on-server.md
   integration/push:
     later: mealproduct#12
+  endpoint/status:
+    to: [endpoint/healthz]
 product:
-  endpoint/healthz:
-    added: The load balancer probes it.
-    adr: docs/adr/0002-health-probe.md
+  endpoint/exportPlan:
+    added: Households asked to print the week.
+    adr: docs/adr/0002-export-plan.md
 catalog:
   account/apple:
     to: [screen/SignIn#apple]
