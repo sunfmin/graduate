@@ -134,7 +134,7 @@ enum Command {
     ///
     /// ## What trips you up
     ///
-    /// - A tracker that cannot be asked, or answers no state, refuses the whole run (`tracker_unreachable`): a `later:` is never passed unasked. `{const:TRACKER_VAR}` names another tracker that answers as factorium does.
+    /// - A tracker that cannot be asked, or answers no state, refuses the whole run (`tracker_unreachable`): a `later:` is never passed unasked. `{const:TRACKER_VAR}` names another tracker to ask in its place, a stand-in among them. It is run as `<tracker> issue show <checkout> <n> --brief`, and only the JSON object it prints on stdout is read, never its exit code: `{"status": "closed"}` is closed (`closed_later`), any other `status`, `{"status": "open"}` for one, is open, and `{"faults": [{"code": "no_issue"}]}` is an issue it lacks (`no_issue`). Anything else is no state.
     /// - A `[surface]` command runs with its words split at spaces, no shell; a program with a `/` in it is taken from the product's top. One that fails refuses the run (`surface_unreadable`); one not set adds nothing, so every `to:` of its kind is stale.
     /// - A catalog entry past `[catalog] version` is `unanswered` whatever its entry says: answer it, then raise the version.
     #[command(next_help_heading = "Run by the agent", verbatim_doc_comment)]
