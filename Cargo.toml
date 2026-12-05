@@ -18,7 +18,7 @@ flux-alloc = { git = "https://github.com/flux-rs/flux.git", rev = "d1df86961db05
 flux-core = { git = "https://github.com/flux-rs/flux.git", rev = "d1df86961db05fbba7f7c57e2f55e4399adfbc56" }
 flux-rs = { git = "https://github.com/flux-rs/flux.git", rev = "d1df86961db05fbba7f7c57e2f55e4399adfbc56" }
 # The help, at the agent-cli commit this skeleton was written from.
-agent-help = { git = "https://github.com/sunfmin/agent-cli", rev = "1f5784c095dfe883ec59534a98a53d9326c8a582" }
+agent-help = { git = "https://github.com/sunfmin/agent-cli", rev = "ee5b8f42504180a0c7e5e40f5b3e121de146b7cd" }
 clap = { version = "4.5", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
