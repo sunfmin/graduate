@@ -1,0 +1,13 @@
+{
+  "tip": "d71d4012a665bafbeea92651c53fe2c785cee8c4",
+  "from": "d8299fdfe9d79c19894b98fc53e9d84f74821ec7",
+  "pool": 1,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/graduate-core/src/parity.rs:318:9: replace Surface::add_openapi -> Result<(), String> with Ok(())",
+        "outcome": "killed"
+      }
+    ]
+  }
+}

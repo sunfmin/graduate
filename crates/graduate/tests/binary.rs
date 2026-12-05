@@ -969,3 +969,22 @@ fn parity_help_says_how_the_tracker_is_asked_and_what_answer_it_reads() {
         assert!(help.contains(said), "parity --help lacks {said}: {help}");
     }
 }
+
+/// What the help says to run, in a product that also runs docfit: the
+/// `docfit.toml` line that keeps the map's `later:` refs from its `local_ref`.
+#[test]
+fn help_formats_names_the_docfit_ignore_for_the_map_and_init_points_at_it() {
+    let said = |args: &[&str]| {
+        let output = binary(args).output().unwrap();
+        assert_eq!(output.status.code(), Some(0), "{args:?}");
+        String::from_utf8(output.stdout).unwrap()
+    };
+    let formats = said(&["help", "formats"]);
+    assert!(
+        formats.contains(r#"ignore = ["graduate/parity.yaml"]"#),
+        "{formats}"
+    );
+    assert!(formats.contains("local_ref"), "{formats}");
+    let init = said(&["init", "--help"]);
+    assert!(init.contains("docfit"), "{init}");
+}

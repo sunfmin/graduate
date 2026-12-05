@@ -86,6 +86,7 @@ enum Command {
     /// - A demo that has no such commit is refused before anything is written.
     /// - A `{const:CONFIG}` that pins another demo or commit is refused: to move the pin, edit that file.
     /// - `--dry-run` decides from the files alone: it neither clones nor checks that the commit exists.
+    /// - In a product that runs docfit, `{const:PARITY}`'s `later:` refs are red under its `local_ref`: ignore the map in `docfit.toml`, as [the files](help:formats) show.
     #[command(next_help_heading = "Run by the agent", verbatim_doc_comment)]
     Init {
         /// The demo, as `<git-url>@<commit>`: any URL `git clone` takes, and the commit in full. Without it, the demo `{const:CONFIG}` pins.
@@ -429,8 +430,12 @@ mod tests {
     #[test]
     fn the_manuals_config_reads() {
         let blocks = agent_help::code_blocks(&super::help(), "toml");
-        assert_eq!(blocks.len(), 1);
-        graduate_core::config::Config::read(&blocks[0].code).unwrap();
+        let configs: Vec<_> = blocks
+            .iter()
+            .filter(|b| b.code.starts_with("[demo]"))
+            .collect();
+        assert_eq!(configs.len(), 1);
+        graduate_core::config::Config::read(&configs[0].code).unwrap();
     }
 
     /// The manual's parity map is one graduate reads.
