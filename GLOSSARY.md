@@ -21,7 +21,10 @@ What an item is: `screen`, `flow`, `endpoint`, `data`, `rule`, `integration` or 
 _Avoid_: type, category
 
 **evidence**:
-The files of the demo, or lines of them, that show an item, cited in the inventory; or a file of the product's trot ledger that walks it.
+The files of the demo, or lines of them, that show an item, cited in the inventory; or a file of the product's trot-cli ledger that walks it.
+
+**trot flow**:
+A flow of the product recorded and replayed with trot-cli, under qa/flows/<name>/ of the product: the surface's `flow/<name>`.
 
 **inventory**:
 The demo's items, each with its evidence, in graduate/inventory/demo.yaml; an agent writes it.
@@ -45,7 +48,7 @@ What graduate finds unaccounted for: an item with no place or two, a place that 
 _Avoid_: finding, diff
 
 **verified / declared**:
-A flow's `to:` is verified once each trot flow it names last passed on the product as it is now, a screen's once the app's inventory has each screen and identifier it names; declared until then. `graduate coverage` answers which.
+A flow's `to:` is verified once each trot flow it names was last replayed green on the product as it is now, a screen's once the app's inventory has each screen and identifier it names; declared until then. `graduate coverage` answers which.
 
 **task**:
 A gap as `graduate next` answers it: one change that lands alone, in the form factorium's idle runs file, which files it as an issue.

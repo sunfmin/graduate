@@ -12,11 +12,8 @@ use yaml_rust2::{Yaml, YamlLoader};
 use crate::{
     Answer, Fault, Refusal,
     config::{IGNORE, INVENTORY},
+    parity::FLOWS,
 };
-
-/// The directory of the product that holds its trot ledger: a `trot:`
-/// evidence names a file under it.
-pub const LEDGER: &str = "trot/";
 
 /// What an item is: the part of its id before `/`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, agent_help::Help)]
@@ -65,7 +62,7 @@ pub enum Flaw {
     NoFile,
     /// Cited lines are not within the file, or do not read as `<line>` or `<from>-<to>`.
     BadLine,
-    /// A `trot:` evidence names no file of the product's trot ledger.
+    /// A `trot:` evidence names no file of the product's trot-cli ledger.
     NoTrot,
     /// A file of the demo is neither cited nor ignored.
     Uncovered,
@@ -99,7 +96,7 @@ pub enum Evidence {
     Lines { path: String, span: Span },
     /// A file of the demo cited by lines that do not read: `spec` as given.
     BadLines { path: String, spec: String },
-    /// A file of the product's trot ledger, its path from the product's top.
+    /// A file of the product's trot-cli ledger, its path from the product's top.
     Trot(String),
 }
 
@@ -287,9 +284,11 @@ fn cited_evidence(node: &Yaml) -> Option<Evidence> {
     Some(Evidence::Trot(path.to_owned()))
 }
 
-/// A path under the ledger that climbs out of no directory.
+/// A path under the ledger's flows that climbs out of no directory.
 fn in_ledger(path: &str) -> bool {
-    path.starts_with(LEDGER) && !path.split('/').any(|part| part == ".." || part.is_empty())
+    path.strip_prefix(FLOWS)
+        .is_some_and(|rest| rest.starts_with('/'))
+        && !path.split('/').any(|part| part == ".." || part.is_empty())
 }
 
 /// One glob of the ignore list, as it reads.
@@ -519,8 +518,8 @@ fn check_evidence(
             Flaw::NoTrot,
             id,
             Some(path),
-            format!("{id} cites trot: {path}, no file of the product's trot ledger"),
-            "cite a file the product has under trot/, its path from the product's top",
+            format!("{id} cites trot: {path}, no file of the product's trot-cli ledger"),
+            "cite a file the product has under qa/flows/, its path from the product's top",
         ));
     }
     let path = evidence.demo_file()?;
@@ -597,7 +596,7 @@ mod tests {
                 .map(String::from)
                 .to_vec(),
             lines: BTreeMap::from([(String::from("a.swift"), 10)]),
-            trot: BTreeSet::from([String::from("trot/flows/plan/flow.js")]),
+            trot: BTreeSet::from([String::from("qa/flows/plan/flow.json")]),
         }
     }
 
@@ -634,7 +633,7 @@ mod tests {
 
     #[test]
     fn a_whole_inventory_finds_nothing_and_counts_each_file() {
-        let items = "  - id: screen/plan\n    what: The plan.\n    evidence:\n      - a.swift:3-10\n      - trot: trot/flows/plan/flow.js\n";
+        let items = "  - id: screen/plan\n    what: The plan.\n    evidence:\n      - a.swift:3-10\n      - trot: qa/flows/plan/flow.json\n";
         assert_eq!(check_yaml(items, REST), (vec![], [1, 2, 0]));
     }
 
@@ -675,9 +674,9 @@ mod tests {
     #[test]
     fn a_trot_file_the_ledger_lacks_is_no_trot() {
         for path in [
-            "trot/flows/gone/flow.js",
-            "apps/trot/x.js",
-            "trot/../a.swift",
+            "qa/flows/gone/flow.json",
+            "apps/qa/flows/x.json",
+            "qa/flows/../a.swift",
         ] {
             let items = format!(
                 "  - id: flow/plan\n    evidence:\n      - a.swift\n      - trot: {path}\n"
@@ -694,17 +693,17 @@ mod tests {
     fn only_trot_paths_inside_the_ledger_are_read() {
         let mut items = String::from("items:\n  - id: flow/plan\n    evidence:\n");
         for path in [
-            "trot/flows/plan/flow.js",
-            "trot/../a.swift",
-            "trot//x.js",
-            "apps/trot/x.js",
+            "qa/flows/plan/flow.json",
+            "qa/flows/../a.swift",
+            "qa/flows//x.json",
+            "apps/qa/flows/x.json",
         ] {
             items.push_str(&format!("      - trot: {path}\n"));
         }
         let inventory = Inventory::read(&items).unwrap();
         assert_eq!(
             inventory.to_read().1.into_iter().collect::<Vec<_>>(),
-            ["trot/flows/plan/flow.js"]
+            ["qa/flows/plan/flow.json"]
         );
     }
 

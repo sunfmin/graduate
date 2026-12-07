@@ -12,9 +12,9 @@ An **item** is one thing a side does, named `<kind>/<name>`. Its **kind** is one
 
 {table:kind}
 
-The demo's items are its **inventory**, `{const:INVENTORY}`. An agent writes it, reading the demo at its commit, and gives each item its **evidence**: the files, or lines of them, that show the item, or a file of the product's trot ledger that walks it. `graduate inventory check` checks that each cited file exists at the commit and each cited line within it.
+The demo's items are its **inventory**, `{const:INVENTORY}`. An agent writes it, reading the demo at its commit, and gives each item its **evidence**: the files, or lines of them, that show the item, or a file of the product's trot-cli ledger that walks it. `graduate inventory check` checks that each cited file exists at the commit and each cited line within it.
 
-The product's items are its **surface**. graduate reads it, never an agent: its endpoints from the server's own `help openapi`, its screens from the app's `agent-xcode inventory`.
+The product's items are its **surface**. graduate reads it, never an agent: its endpoints from the server's own `help openapi`, its screens from the app's `agent-xcode inventory`, its flows from trot-cli's ledger, `{const:FLOWS}/`: each is a **trot flow**, recorded and replayed with trot-cli (`trot-cli --help`).
 
 ## Every item has one place
 
@@ -35,7 +35,7 @@ Every file of the demo at its commit is either cited by some item's evidence or 
 
 ## Verified or declared
 
-A `to:` names what exists, not what works. A `flow`'s `to:` is **verified** when each trot flow it names, as `flow/<name>`, last passed on the product as it is now; a `screen`'s when the app's inventory has each screen and identifier it names. Until then it is **declared**. A declared item fails nothing: `graduate coverage` counts it, and lists it with what it lacks and the walk that would verify it.
+A `to:` names what exists, not what works. A `flow`'s `to:` is **verified** when each trot flow it names, as `flow/<name>`, was last replayed green on the product as it is now; a `screen`'s when the app's inventory has each screen and identifier it names. Until then it is **declared**. A declared item fails nothing: `graduate coverage` counts it, and lists it with what it lacks and the walk that would verify it.
 
 ## Who acts
 

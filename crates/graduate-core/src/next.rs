@@ -23,7 +23,7 @@ pub enum TaskKind {
     Uncovered,
     /// Items of one kind (or the catalog's entries) `graduate parity` finds a gap in, but a closed `later:`: give each its place.
     Unplaced,
-    /// A demo flow whose `to:` is declared, not verified: write its trot flow and run it green.
+    /// A demo flow whose `to:` is declared, not verified: record its trot flow and replay it green.
     Declared,
     /// An item whose `later:` issue is closed: change it to `to:` or `dropped:`.
     ClosedLater,
@@ -175,7 +175,7 @@ fn declared(items: &[coverage::Covered]) -> Vec<Task> {
         tasks.push(Task {
             kind: TaskKind::Declared,
             summary: format!(
-                "write the trot flow that walks {} and run it green on the product",
+                "record the trot flow that walks {} and replay it green on the product",
                 c.item
             ),
             files,

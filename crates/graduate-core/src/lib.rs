@@ -213,9 +213,9 @@ pub enum Refusal {
     Io,
     /// A command `[surface]` names failed, or answered what does not read: the message names it and what it said.
     SurfaceUnreadable,
-    /// `--dir` is no git checkout with a commit: a trot flow's check is current only against the product's commit.
+    /// `--dir` is no git checkout with a commit: a trot flow's replay is current only against the product's commit.
     NoCommit,
-    /// A trot flow's `meta.json` or `evidence.json` does not read as trot writes it: the message names the file and where.
+    /// A trot flow's `replay.json` does not read as trot-cli writes it: the message names the file and where.
     BadLedger,
     /// The tracker could not be asked the state of a `later:` issue, or answered what does not read: nothing is passed unasked.
     TrackerUnreachable,

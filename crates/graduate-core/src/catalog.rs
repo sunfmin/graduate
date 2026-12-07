@@ -88,7 +88,7 @@ catalog! {
         "email":
             "Email sign-in",
             "The sign-in every market accepts, and the one a user recovers an account with.",
-            "A user signs up, verifies the address, signs out, signs in, and resets a forgotten password, on the product, by a trot flow that passes.",
+            "A user signs up, verifies the address, signs out, signs in, and resets a forgotten password, on the product, by a flow `trot-cli replay` answers green.",
             since 1;
         "apple":
             "Sign in with Apple",
@@ -194,9 +194,9 @@ catalog! {
             "Each screen is captured across the stated devices, languages, dynamic-type sizes and light and dark, and compared to approved images in CI.",
             since 1;
         "flow-regression":
-            "Flow regression (trot)",
+            "Flow regression (trot-cli)",
             "A change that breaks a main flow is caught before it ships.",
-            "Each main flow has a trot flow that walks it on the product, and they all pass before every release.",
+            "Each main flow has a trot-cli flow that walks it on the product, and `trot-cli replay` answers them all green before every release.",
             since 1;
         "crash-reports":
             "Crash reporting",

@@ -360,8 +360,8 @@ fn product_with(name: &str, items: &str, ignore: &str) -> std::path::PathBuf {
     assert_eq!(run(init(&demo, &commit, &product)).1, 0);
     let checkout = product.join(format!(".work/demo/{commit}"));
     std::fs::write(checkout.join("ui/Plan.swift"), "a\nb\nc\nd\n").unwrap();
-    std::fs::create_dir_all(product.join("trot/flows/plan")).unwrap();
-    std::fs::write(product.join("trot/flows/plan/flow.js"), "").unwrap();
+    std::fs::create_dir_all(product.join("qa/flows/plan")).unwrap();
+    std::fs::write(product.join("qa/flows/plan/flow.json"), "").unwrap();
     std::fs::write(product.join("graduate/inventory/demo.yaml"), items).unwrap();
     std::fs::write(product.join("graduate/ignore.yaml"), ignore).unwrap();
     product
@@ -370,7 +370,7 @@ fn product_with(name: &str, items: &str, ignore: &str) -> std::path::PathBuf {
 #[test]
 fn inventory_check_of_a_whole_inventory_exits_0_and_counts_lines_at_the_commit_exiting_1_on_a_finding()
  {
-    let items = "items:\n  - id: screen/plan\n    what: The plan.\n    evidence:\n      - ui/Plan.swift:1-3\n      - App.swift:1\n      - trot: trot/flows/plan/flow.js\n";
+    let items = "items:\n  - id: screen/plan\n    what: The plan.\n    evidence:\n      - ui/Plan.swift:1-3\n      - App.swift:1\n      - trot: qa/flows/plan/flow.json\n";
     let ignore = "ignore:\n  - glob: notes/**\n    why: Notes, not the app.\n";
     let product = product_with("check", items, ignore);
     assert_eq!(
@@ -486,7 +486,7 @@ fn parity_product(name: &str) -> (std::path::PathBuf, std::path::PathBuf) {
         "[demo]\nurl = \"https://h/demo\"\ncommit = \"{commit}\"\n[catalog]\nversion = 1\n[surface]\nserver = \"server/openapi --json\"\n"
     );
     std::fs::create_dir_all(product.join("graduate/inventory")).unwrap();
-    std::fs::create_dir_all(product.join("trot/flows/swap-meal")).unwrap();
+    std::fs::create_dir_all(product.join("qa/flows/swap-meal")).unwrap();
     std::fs::write(product.join("graduate/graduate.toml"), config).unwrap();
     std::fs::write(
         product.join("graduate/inventory/demo.yaml"),
@@ -533,6 +533,7 @@ fn parity_of_a_whole_map_exits_0_and_finds_a_closed_later_and_a_stale_to_exiting
         "a whole map counts each side"
     );
 
+    std::fs::create_dir_all(product.join("qa/flows/sign-in")).unwrap();
     let map = product.join("graduate/parity.yaml");
     let text = std::fs::read_to_string(&map).unwrap();
     let text = text
@@ -562,6 +563,7 @@ fn parity_of_a_whole_map_exits_0_and_finds_a_closed_later_and_a_stale_to_exiting
             expect("stale", "screen/plan"),
             expect("no_issue", "flow/swap-meal"),
             expect("no_place", "endpoint/meal/list"),
+            expect("no_place", "flow/sign-in"),
         ],
         "a map with a closed later and a stale to finds each",
     );
@@ -617,7 +619,7 @@ fn parity_with_a_server_command_that_fails_is_refused_and_exits_3() {
 /// that screen: the product, its first commit, and the flow's ledger.
 fn coverage_product(name: &str) -> (std::path::PathBuf, String, std::path::PathBuf) {
     let product = scratch(name).join("product");
-    let ledger = product.join("trot/flows/swap-meal");
+    let ledger = product.join("qa/flows/swap-meal");
     std::fs::create_dir_all(&ledger).unwrap();
     std::fs::create_dir_all(product.join("graduate")).unwrap();
     let config = "[demo]\nurl = \"https://h/demo\"\ncommit = \"0123456789abcdef0123456789abcdef01234567\"\n[surface]\napp = \"apps/inventory\"\n";
@@ -638,14 +640,20 @@ fn coverage_product(name: &str) -> (std::path::PathBuf, String, std::path::PathB
     (product, commit, ledger)
 }
 
-/// Records a check of the trot flow at `ledger` on `commit`, with one
-/// assertion `ok` or not, and commits it.
-fn record_check(product: &std::path::Path, ledger: &std::path::Path, commit: &str, ok: bool) {
-    let meta = format!(r#"{{"lastChecked": {{"version": {{".": "{commit}"}}}}}}"#);
-    std::fs::write(ledger.join("meta.json"), meta).unwrap();
-    let evidence =
-        format!(r#"{{"swapped": [{{"ok": {ok}, "text": "The row shows the new meal"}}]}}"#);
-    std::fs::write(ledger.join("evidence.json"), evidence).unwrap();
+/// The replay record `trot-cli help ledger` (0.1.5) shows, as it prints it:
+/// verdict `red`, its finding `cart-total` failed.
+const REPLAY: &str = include_str!("../../graduate-core/testdata/trot-cli-replay.json");
+
+/// Records a replay of the trot flow at `ledger` on `commit`, green or red,
+/// and commits it.
+fn record_replay(product: &std::path::Path, ledger: &std::path::Path, commit: &str, green: bool) {
+    let mut record = REPLAY.replace("<sha>", commit);
+    if green {
+        record = record
+            .replace(r#""verdict": "red""#, r#""verdict": "green""#)
+            .replace(r#""result": "failed""#, r#""result": "passed""#);
+    }
+    std::fs::write(ledger.join("replay.json"), record).unwrap();
     git(product, &["add", "."]);
     git(product, &["commit", "--quiet", "-m", "ledger"]);
 }
@@ -676,7 +684,7 @@ fn coverage(product: &std::path::Path) -> (Vec<(String, String, Vec<String>)>, i
 }
 
 #[test]
-fn coverage_verifies_a_green_check_whose_ledger_alone_was_committed_since() {
+fn coverage_verifies_a_green_replay_whose_ledger_alone_was_committed_since() {
     let (product, commit, ledger) = coverage_product("coverage-green");
     let state = |s: &str| (String::from("flow/swap"), s.to_owned());
     let flow = |product: &std::path::Path| {
@@ -690,7 +698,18 @@ fn coverage_verifies_a_green_check_whose_ledger_alone_was_committed_since() {
         flow(&product),
         (state("declared"), vec![String::from("unchecked")])
     );
-    record_check(&product, &ledger, &commit, true);
+    record_replay(&product, &ledger, &commit, true);
+    assert_eq!(flow(&product), (state("verified"), vec![]));
+    // What starts the product is the product's, not a replay's.
+    std::fs::write(product.join("qa/up.sh"), "#!/bin/sh\n").unwrap();
+    git(&product, &["add", "."]);
+    git(&product, &["commit", "--quiet", "-m", "up"]);
+    assert_eq!(
+        flow(&product),
+        (state("declared"), vec![String::from("old")])
+    );
+    let head = git(&product, &["rev-parse", "HEAD"]);
+    record_replay(&product, &ledger, &head, true);
     assert_eq!(flow(&product), (state("verified"), vec![]));
     std::fs::write(product.join("server.rs"), "fn main() {}\n").unwrap();
     git(&product, &["add", "."]);
@@ -700,12 +719,12 @@ fn coverage_verifies_a_green_check_whose_ledger_alone_was_committed_since() {
         (state("declared"), vec![String::from("old")])
     );
     let head = git(&product, &["rev-parse", "HEAD"]);
-    record_check(&product, &ledger, &head, false);
+    record_replay(&product, &ledger, &head, false);
     assert_eq!(
         flow(&product),
         (state("declared"), vec![String::from("red")])
     );
-    record_check(&product, &ledger, &"f".repeat(40), true);
+    record_replay(&product, &ledger, &"f".repeat(40), true);
     assert_eq!(
         flow(&product),
         (state("declared"), vec![String::from("old")])
@@ -715,7 +734,7 @@ fn coverage_verifies_a_green_check_whose_ledger_alone_was_committed_since() {
 #[test]
 fn coverage_of_a_ledger_that_does_not_read_is_refused_and_exits_4() {
     let (product, _, ledger) = coverage_product("coverage-badledger");
-    std::fs::write(ledger.join("meta.json"), "{").unwrap();
+    std::fs::write(ledger.join("replay.json"), "{").unwrap();
     let mut command = binary(&["coverage", "--dir"]);
     command.arg(&product);
     let (answer, code) = run(command);
@@ -764,9 +783,9 @@ fn account_product(name: &str) -> (std::path::PathBuf, std::path::PathBuf, std::
         &product.join("apps/inventory"),
         r#"echo '{"screens": [{"name": "WeekPlan", "identifiers": ["plan.row"]}, {"name": "Settings", "identifiers": []}]}'"#,
     );
-    let ledger = product.join("trot/flows/swap-meal");
+    let ledger = product.join("qa/flows/swap-meal");
     std::fs::create_dir_all(&ledger).unwrap();
-    std::fs::write(ledger.join("flow.js"), "").unwrap();
+    std::fs::write(ledger.join("flow.json"), "{}").unwrap();
     std::fs::create_dir_all(product.join("docs/adr")).unwrap();
     std::fs::write(product.join("docs/adr/1.md"), "# 1\n").unwrap();
     std::fs::write(
@@ -937,7 +956,7 @@ fn next_all_answers_a_task_of_each_gap_and_none_once_all_are_closed() {
     git(&product, &["add", "."]);
     git(&product, &["commit", "--quiet", "-m", "placed"]);
     let head = git(&product, &["rev-parse", "HEAD"]);
-    record_check(&product, &ledger, &head, true);
+    record_replay(&product, &ledger, &head, true);
     let (answer, code) = in_product(&["next", "--all"], &product, &tracker);
     assert_eq!(
         (answer["tasks"].clone(), code),
