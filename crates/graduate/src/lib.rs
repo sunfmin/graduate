@@ -15,7 +15,7 @@ use clap::{CommandFactory, FromArgMatches, Parser, Subcommand, error::ErrorKind}
 use graduate_core::{
     Answer, Catalog, ExitCode as Exit, Formats, Model, Refusal, Request, VERSION, catalog, config,
     coverage,
-    inventory::{self, Flaw, Kind},
+    inventory::{Flaw, Kind},
     next, parity, report,
 };
 #[cfg(feature = "local")]
