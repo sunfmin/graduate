@@ -384,6 +384,19 @@ mod tests {
     }
 
     #[test]
+    fn a_config_with_a_second_surface_command_is_refused_naming_its_line() {
+        for key in ["server", "app"] {
+            let text = format!(
+                "{}[surface]\n{key} = \"first\"\n{key} = \"second\"\n",
+                demo().config()
+            );
+            let fault = Config::read(&text).unwrap_err();
+            assert_eq!(fault.code, Refusal::BadConfig, "{key}");
+            assert!(fault.message.contains("line 7"), "{key}: {}", fault.message);
+        }
+    }
+
+    #[test]
     fn a_config_with_a_second_url_or_commit_is_refused_naming_its_line() {
         for line in [
             String::from("url = \"https://h/other\""),
