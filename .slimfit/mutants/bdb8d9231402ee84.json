@@ -1,0 +1,37 @@
+{
+  "tree": "295037767eb963a5460ef10155d2617be44c2929+59450427b7366142",
+  "picker": "codex:01a250c1-2c92-7322-a729-537333edd60e:default",
+  "author": "claude-code:b12a946d-c45b-5554-8523-1b5ce590ae61:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/graduate-service/src/lib.rs:199:19: replace match guard e.kind() == io::ErrorKind::NotFound with true in read",
+        "why": "The replay tests cover a missing record and malformed contents, so they may miss a directory at replay.json being reported as unchecked instead of an I/O fault.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-core/src/config.rs:150:41: replace match guard surface.app.is_none() with true in Config::read",
+        "why": "Coverage fixtures declare the app inventory command once, so a duplicate app key could silently override the command that supplies screen evidence.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/graduate-service/src/git.rs:84:23: replace match guard output.status.success() with true in bytes",
+        "why": "The unknown-commit case checks ancestry, while the replay tests may miss a failed changed-path command whose empty output makes a green replay look current.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/graduate-core/src/coverage.rs:438: a_flow_checked_on_an_older_commit_is_old_unless_only_inert_paths_changed",
+      "crates/graduate-core/src/coverage.rs:460: a_flow_whose_last_check_has_a_red_assertion_is_declared_naming_it",
+      "crates/graduate-core/src/coverage.rs:480: a_flow_with_no_check_or_no_trot_flow_is_declared",
+      "crates/graduate-core/src/coverage.rs:531: a_ledger_that_does_not_read_says_why",
+      "crates/graduate/tests/binary.rs:679: coverage_verifies_a_green_check_whose_ledger_alone_was_committed_since"
+    ]
+  },
+  "added_lines": 77
+}
