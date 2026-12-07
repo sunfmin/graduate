@@ -4,7 +4,8 @@
 fast = "./gate.sh"
 # Set as `agent-cli help gate` says: about twice what `./gate.sh` takes cold.
 # 127s with no target/ (2026-12-08, through `factorium worker exclusive`, the
-# host's load 166% of its 18 cores at the start, 312% at the end).
+# host's load average 166% of its 18 cores at the start, 312% at the end). The
+# slowest gate of the 39 landings up to then took 79s.
 fast_limit = 260
 # Records a command rewrites whole: on a merge conflict take either side and
 # run it again.
