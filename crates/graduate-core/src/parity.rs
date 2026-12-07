@@ -10,9 +10,9 @@ use yaml_rust2::{Yaml, YamlLoader};
 
 use crate::{Answer, Fault, Refusal, catalog, config::PARITY};
 
-/// The directory of the product's trot ledger that holds its flows, one
+/// The directory of the product's trot-cli ledger that holds its flows, one
 /// directory each: each is the surface item `flow/<directory>`.
-pub const FLOWS: &str = "trot/flows";
+pub const FLOWS: &str = "qa/flows";
 /// The environment variable that names the tracker in place of factorium.
 pub const TRACKER_VAR: &str = "GRADUATE_TRACKER";
 /// The tracker asked for each `later:` issue, where `TRACKER_VAR` is unset.
@@ -370,7 +370,7 @@ impl Surface {
         Ok(())
     }
 
-    /// Adds a flow of the product's trot ledger: the item `flow/<name>`.
+    /// Adds a flow of the product's trot-cli ledger: the item `flow/<name>`.
     pub fn add_flow(&mut self, name: &str) {
         self.item(format!("flow/{name}"));
     }
@@ -597,7 +597,7 @@ fn check_entry<'a>(
                 Flaw::Stale,
                 id,
                 format!("{id} is `to:` {name}, which the product's surface does not have"),
-                "name what the product has: its endpoints and fields from the server's OpenAPI, its screens and identifiers from the app's inventory, its flows under trot/flows/",
+                "name what the product has: its endpoints and fields from the server's OpenAPI, its screens and identifiers from the app's inventory, its flows under qa/flows/",
             ));
         }
         let item = name.split_once('#').map_or(name.as_str(), |(item, _)| item);

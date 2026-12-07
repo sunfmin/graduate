@@ -1,9 +1,9 @@
 //! What `graduate coverage` decides: which demo flows and screens the
 //! product's `to:` is verified for, and what each declared one lacks. A
-//! flow is verified by the trot flows its `to:` names, each last checked
+//! flow is verified by the trot flows its `to:` names, each last replayed
 //! green on the product as it is; a screen by the app's inventory holding
 //! the screens and identifiers its `to:` names. The effect crate reads the
-//! trot ledger and asks git how each check's commit stands to the
+//! trot-cli ledger and asks git how each replay's commit stands to the
 //! product's; this module only decides.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -15,15 +15,14 @@ use crate::{
 };
 use globset::GlobMatcher;
 use serde::{Deserialize, Serialize};
-use yaml_rust2::Yaml;
 
-/// What a product's change since a check never makes it old: the trot
-/// ledger and graduate's own files, beside `[coverage] inert`.
-pub const ALWAYS_INERT: [&str; 2] = ["trot/**", "graduate/**"];
-/// The file of a trot flow that records its last check.
-pub const META: &str = "meta.json";
-/// The file of a trot flow that records each assertion of its last check.
-pub const EVIDENCE: &str = "evidence.json";
+/// What a product's change since a replay never makes it old: the
+/// flows of trot-cli's ledger and graduate's own files, beside `[coverage] inert`.
+pub const ALWAYS_INERT: [&str; 2] = ["qa/flows/**", "graduate/**"];
+/// The file of a trot flow that records its last replay.
+pub const REPLAY: &str = "replay.json";
+/// The verdict of a replay whose every assertion held.
+const GREEN: &str = "green";
 
 /// Whether a demo item's `to:` is verified or only declared.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -39,11 +38,11 @@ pub enum State {
 pub enum Lack {
     /// A flow's `to:` names no trot flow (`flow/<name>`), or a screen's no screen of the app.
     NoWalk,
-    /// A trot flow named has no check recorded: no `meta.json` with `lastChecked`, or no assertion in `evidence.json`.
+    /// A trot flow named has no replay recorded: no `replay.json`.
     Unchecked,
-    /// A trot flow's last check ran on a commit the product has moved past, by a change outside the inert paths, or on one it does not have.
+    /// A trot flow's last replay ran on a commit the product has moved past, by a change outside the inert paths, or on one it does not have.
     Old,
-    /// An assertion of a trot flow's last check is not `ok`.
+    /// A trot flow's last replay was not `green`: the message has its verdict (`red`, `cutoff` or `setup-failed`) and each finding that failed.
     Red,
     /// A screen named is not in the app's inventory.
     NoScreen,
@@ -70,84 +69,67 @@ pub struct Covered {
     pub lacks: Vec<Missing>,
 }
 
-/// A trot flow's last check, as its ledger records it: the product's commit
-/// it ran on, how many assertions it made, and the text of each that failed.
-#[derive(Clone, Debug, PartialEq, Eq, Default)]
-pub struct Check {
-    pub commit: Option<String>,
+/// A trot flow's last replay, as `trot-cli replay` records it: the product's
+/// commit it ran on, its verdict, and the id of each finding it saw fail.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Replay {
+    pub commit: String,
     /// The paths changed from `commit` to the product's commit, which the
     /// effect crate sets: `None` where the product does not descend from it.
     pub since: Option<Vec<String>>,
-    pub asserted: usize,
-    pub red: Vec<String>,
+    pub verdict: String,
+    pub failed: Vec<String>,
 }
 
-impl Check {
-    /// Reads a flow's `meta.json` and, where it has one, its
-    /// `evidence.json`: `lastChecked.version`, the commit of the product
-    /// (`"."`) or one commit; each assertion under each step, `ok` and
-    /// `text`. What does not read so is the reason why.
-    pub fn read(meta: &str, evidence: Option<&str>) -> Result<Check, String> {
-        let mut check = Check {
-            commit: last_checked(meta)?,
+impl Replay {
+    /// Reads a flow's `replay.json` (`trot-cli help ledger`). A finding the
+    /// last replay did not assert keeps the result of an earlier one, on
+    /// that one's commit: it is not among `failed`. What does not read so is
+    /// the reason why.
+    pub fn read(text: &str) -> Result<Replay, String> {
+        let record = json(text).map_err(|why| format!("{REPLAY} does not read: {why}"))?;
+        if record["kind"].as_str() != Some("trot-cli.replay")
+            || record["version"].as_i64() != Some(1)
+        {
+            return Err(format!(
+                "{REPLAY} is not of kind `trot-cli.replay`, version 1"
+            ));
+        }
+        let field = |name: &str| match record[name].as_str() {
+            Some(text) => Ok(text.to_owned()),
+            None => Err(format!("{REPLAY} has no string `{name}`")),
+        };
+        let commit = field("commit")?;
+        let verdict = field("verdict")?;
+        let Some(findings) = record["findings"].as_vec() else {
+            return Err(format!("{REPLAY} has no list `findings`"));
+        };
+        let mut failed = Vec::new();
+        for finding in findings {
+            let Some(id) = finding["id"].as_str() else {
+                return Err(format!("{REPLAY}: a finding has no string `id`"));
+            };
+            if finding["result"].as_str() == Some("failed")
+                && finding["commit"].as_str() == Some(commit.as_str())
+            {
+                failed.push(id.to_owned());
+            }
+        }
+        Ok(Replay {
+            commit,
             since: None,
-            asserted: 0,
-            red: Vec::new(),
-        };
-        if let Some(evidence) = evidence {
-            let evidence =
-                json(evidence).map_err(|why| format!("{EVIDENCE} does not read: {why}"))?;
-            let Some(steps) = evidence.as_hash() else {
-                return Err(format!("{EVIDENCE} is not a mapping of steps"));
-            };
-            for (step, assertions) in steps {
-                check.step(step.as_str().unwrap_or("?"), assertions)?;
-            }
-        }
-        Ok(check)
+            verdict,
+            failed,
+        })
     }
-
-    /// Counts the assertions of one step, and keeps each that failed.
-    fn step(&mut self, step: &str, assertions: &Yaml) -> Result<(), String> {
-        let Some(assertions) = assertions.as_vec() else {
-            return Err(format!("{EVIDENCE}: its step {step} is not a list"));
-        };
-        for assertion in assertions {
-            let ok = match &assertion["ok"] {
-                Yaml::Boolean(ok) => *ok,
-                _ => return Err(format!("{EVIDENCE}: an assertion of {step} has no `ok`")),
-            };
-            self.asserted = self.asserted.saturating_add(1);
-            if !ok {
-                let text = assertion["text"].as_str().unwrap_or("an assertion");
-                self.red.push(format!("{step}: {text}"));
-            }
-        }
-        Ok(())
-    }
-}
-
-/// The commit a flow's `meta.json` says its last check ran on: its
-/// `lastChecked.version`, one commit or the product's as `"."`.
-fn last_checked(meta: &str) -> Result<Option<String>, String> {
-    let meta = json(meta).map_err(|why| format!("{META} does not read: {why}"))?;
-    let version = &meta["lastChecked"]["version"];
-    let commit = match version {
-        Yaml::String(commit) => Some(commit),
-        _ => match &version["."] {
-            Yaml::String(commit) => Some(commit),
-            _ => None,
-        },
-    };
-    Ok(commit.cloned())
 }
 
 /// What the effect crate read for `check`: the product's commit, and each
-/// trot flow named that has a check.
+/// trot flow named that has a replay recorded.
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct Seen {
     pub head: String,
-    pub checks: BTreeMap<String, Check>,
+    pub replays: BTreeMap<String, Replay>,
 }
 
 /// The demo items `coverage` holds to account: each `flow/` or `screen/`
@@ -225,7 +207,7 @@ pub fn check(parity: &Parity, surface: &Surface, inert: &[String], seen: &Seen) 
     }
 }
 
-/// What a flow's `to:` lacks: a trot flow, or for each it names, a check
+/// What a flow's `to:` lacks: a trot flow, or for each it names, a replay
 /// that is current and green.
 fn flow_lacks(to: &[String], seen: &Seen, inert: &[GlobMatcher]) -> Vec<Missing> {
     let flows = trot_flows(to);
@@ -235,7 +217,7 @@ fn flow_lacks(to: &[String], seen: &Seen, inert: &[GlobMatcher]) -> Vec<Missing>
             "",
             String::from("its `to:` names no trot flow"),
             &format!(
-                "write a trot flow under {FLOWS}/<name>/ that walks it on the product, and name it in its `to:` as `flow/<name>`"
+                "record a flow that walks it on the product with trot-cli (`trot-cli explore --help`), under {FLOWS}/<name>/, and name it in its `to:` as `flow/<name>`"
             ),
         )];
     }
@@ -243,31 +225,36 @@ fn flow_lacks(to: &[String], seen: &Seen, inert: &[GlobMatcher]) -> Vec<Missing>
     for flow in flows {
         let name = format!("flow/{flow}");
         let walk = format!(
-            "run the trot flow {FLOWS}/{flow}/ on the product as it is now, and commit its ledger"
+            "run `trot-cli replay --flow {flow}` on the product as it is now, and commit {FLOWS}/{flow}/{REPLAY}"
         );
-        let check = seen.checks.get(flow).filter(|c| c.asserted > 0);
-        let Some((check, commit)) = check.and_then(|c| Some((c, c.commit.as_deref()?))) else {
+        let Some(replay) = seen.replays.get(flow) else {
             lacks.push(missing(
                 Lack::Unchecked,
                 &name,
-                format!("{name} has no check recorded"),
-                &walk,
+                format!("{name} has no replay recorded"),
+                &format!(
+                    "explore it where it has no script yet (`trot-cli explore --help`), then {walk}"
+                ),
             ));
             continue;
         };
-        if let Some(why) = old(check, &seen.head, inert) {
+        if let Some(why) = old(replay, &seen.head, inert) {
             lacks.push(missing(
                 Lack::Old,
                 &name,
-                format!("{name} was last checked on {commit}: {why}"),
+                format!("{name} was last replayed on {}: {why}", replay.commit),
                 &walk,
             ));
         }
-        for text in &check.red {
+        if replay.verdict != GREEN {
+            let mut message = format!("{name}'s last replay was {}", replay.verdict);
+            if !replay.failed.is_empty() {
+                message.push_str(&format!(", failing {}", replay.failed.join(", ")));
+            }
             lacks.push(missing(
                 Lack::Red,
                 &name,
-                format!("{name}'s last check failed {text}"),
+                message,
                 &format!("make the product pass it, then {walk}"),
             ));
         }
@@ -275,10 +262,10 @@ fn flow_lacks(to: &[String], seen: &Seen, inert: &[GlobMatcher]) -> Vec<Missing>
     lacks
 }
 
-/// Why `check` is old, where it is: the product does not
+/// Why `replay` is old, where it is: the product does not
 /// descend from it, or paths no glob of `inert` matches changed since.
-fn old(check: &Check, head: &str, inert: &[GlobMatcher]) -> Option<String> {
-    let Some(paths) = &check.since else {
+fn old(replay: &Replay, head: &str, inert: &[GlobMatcher]) -> Option<String> {
+    let Some(paths) = &replay.since else {
         return Some(format!("the product's {head} does not descend from it"));
     };
     let changed: Vec<&String> = paths
@@ -357,31 +344,36 @@ mod tests {
         surface
     }
 
-    fn meta(commit: &str) -> String {
-        format!(
-            r#"{{"lastChecked": {{"version": {{".": "{commit}"}}, "at": "2026-12-02T14:45:53Z"}}}}"#
-        )
+    /// The replay record `trot-cli help ledger` (0.1.5) shows, as it prints
+    /// it: verdict `red`, its finding `cart-total` failed.
+    const RECORD: &str = include_str!("../testdata/trot-cli-replay.json");
+
+    /// `RECORD` on `commit`, with `verdict`; its finding passed where green.
+    fn record(commit: &str, verdict: &str) -> String {
+        let record = RECORD
+            .replace("<sha>", commit)
+            .replace(r#""verdict": "red""#, &format!(r#""verdict": "{verdict}""#));
+        match verdict {
+            GREEN => record.replace(r#""result": "failed""#, r#""result": "passed""#),
+            _ => record,
+        }
     }
 
-    const GREEN: &str =
-        r#"{"swapped": [{"ok": true, "text": "The row shows the new meal", "snapshots": []}]}"#;
-    const RED: &str = r#"{"swapped": [{"ok": true, "text": "The row shows the new meal"}, {"ok": false, "text": "A message says it was swapped", "actual": "not found"}]}"#;
-
-    /// What was seen: the trot flow `swap-meal` checked on `commit` with
-    /// `evidence`, where it is given; `OLD` with `changed` since; `ELSE` apart.
-    fn seen(check: Option<(&str, &str)>, changed: &[&str]) -> Seen {
+    /// What was seen: the trot flow `swap-meal` replayed on a commit with a
+    /// verdict, where given; `OLD` with `changed` since; `ELSE` apart.
+    fn seen(replay: Option<(&str, &str)>, changed: &[&str]) -> Seen {
         let mut seen = Seen {
             head: HEAD.to_owned(),
             ..Seen::default()
         };
-        if let Some((commit, evidence)) = check {
-            let mut check = Check::read(&meta(commit), Some(evidence)).unwrap();
-            check.since = match commit {
+        if let Some((commit, verdict)) = replay {
+            let mut replay = Replay::read(&record(commit, verdict)).unwrap();
+            replay.since = match commit {
                 HEAD => Some(Vec::new()),
                 OLD => Some(changed.iter().map(|p| (*p).to_owned()).collect()),
                 _ => None,
             };
-            seen.checks.insert(String::from("swap-meal"), check);
+            seen.replays.insert(String::from("swap-meal"), replay);
         }
         seen
     }
@@ -422,7 +414,7 @@ mod tests {
     }
 
     #[test]
-    fn a_flow_checked_green_on_the_products_commit_is_verified() {
+    fn a_flow_replayed_green_on_the_products_commit_is_verified() {
         let (items, verified, declared) = decide(MAP, &[], &seen(Some((HEAD, GREEN)), &[]));
         assert_eq!(
             items,
@@ -435,8 +427,8 @@ mod tests {
     }
 
     #[test]
-    fn a_flow_checked_on_an_older_commit_is_old_unless_only_inert_paths_changed() {
-        let changed = ["server/src/meal.rs", "trot/flows/swap-meal/meta.json"];
+    fn a_flow_replayed_on_an_older_commit_is_old_unless_only_inert_paths_changed() {
+        let changed = ["server/src/meal.rs", "qa/flows/swap-meal/replay.json"];
         assert_eq!(
             flow(&seen(Some((OLD, GREEN)), &changed), &[]),
             (State::Declared, vec![Lack::Old])
@@ -445,7 +437,7 @@ mod tests {
             flow(&seen(Some((OLD, GREEN)), &changed), &["server/**"]),
             (State::Verified, vec![])
         );
-        let inert = ["trot/flows/swap-meal/meta.json", "graduate/parity.yaml"];
+        let inert = ["qa/flows/swap-meal/replay.json", "graduate/parity.yaml"];
         assert_eq!(
             flow(&seen(Some((OLD, GREEN)), &inert), &[]),
             (State::Verified, vec![])
@@ -457,42 +449,44 @@ mod tests {
     }
 
     #[test]
-    fn a_flow_whose_last_check_has_a_red_assertion_is_declared_naming_it() {
-        let seen = seen(Some((HEAD, RED)), &[]);
-        let Answer::Coverage { items, .. } =
-            check(&Parity::read(MAP).unwrap(), &surface(), &[], &seen)
-        else {
-            panic!("check answers coverage");
+    fn a_flow_whose_last_replay_is_not_green_is_red_naming_what_failed() {
+        let red = |seen: &Seen| {
+            let Answer::Coverage { mut items, .. } =
+                check(&Parity::read(MAP).unwrap(), &surface(), &[], seen)
+            else {
+                panic!("check answers coverage");
+            };
+            let lacks = items.remove(0).lacks;
+            assert_eq!(lacks.len(), 1, "{lacks:?}");
+            assert_eq!(lacks[0].code, Lack::Red);
+            assert!(
+                lacks[0].fix.contains("`trot-cli replay --flow swap-meal`"),
+                "{}",
+                lacks[0].fix
+            );
+            lacks[0].message.clone()
         };
-        let lacks = &items[0].lacks;
-        assert_eq!(lacks.len(), 1, "{lacks:?}");
-        assert_eq!(lacks[0].code, Lack::Red);
-        assert!(
-            lacks[0]
-                .message
-                .contains("swapped: A message says it was swapped"),
-            "{}",
-            lacks[0].message
+        assert_eq!(
+            red(&seen(Some((HEAD, "red")), &[])),
+            "flow/swap-meal's last replay was red, failing cart-total"
         );
+        // Cut off before it asserted the finding, which an earlier replay,
+        // on another commit, saw fail.
+        let cutoff = record(HEAD, "cutoff").replace(
+            &format!(r#""result": "failed", "commit": "{HEAD}""#),
+            &format!(r#""result": "failed", "commit": "{OLD}""#),
+        );
+        let mut replay = Replay::read(&cutoff).unwrap();
+        replay.since = Some(Vec::new());
+        let mut seen = seen(None, &[]);
+        seen.replays.insert(String::from("swap-meal"), replay);
+        assert_eq!(red(&seen), "flow/swap-meal's last replay was cutoff");
     }
 
     #[test]
-    fn a_flow_with_no_check_or_no_trot_flow_is_declared() {
+    fn a_flow_with_no_replay_or_no_trot_flow_is_declared() {
         assert_eq!(
             flow(&seen(None, &[]), &[]),
-            (State::Declared, vec![Lack::Unchecked])
-        );
-        assert_eq!(
-            flow(&seen(Some((HEAD, "{}")), &[]), &[]),
-            (State::Declared, vec![Lack::Unchecked])
-        );
-        let mut unversioned = seen(None, &[]);
-        unversioned.checks.insert(
-            String::from("swap-meal"),
-            Check::read("{}", Some(GREEN)).unwrap(),
-        );
-        assert_eq!(
-            flow(&unversioned, &[]),
             (State::Declared, vec![Lack::Unchecked])
         );
         let map = MAP.replace("flow/swap-meal, ", "");
@@ -528,19 +522,20 @@ mod tests {
     }
 
     #[test]
-    fn a_ledger_that_does_not_read_says_why() {
-        assert!(Check::read("{", None).unwrap_err().contains(META));
-        let meta = meta(HEAD);
-        for (evidence, says) in [
-            ("[1]", "not a mapping"),
-            (r#"{"a": 1}"#, "step a is not a list"),
-            (r#"{"a": [{"text": "x"}]}"#, "has no `ok`"),
+    fn a_replay_record_that_does_not_read_says_why() {
+        assert!(Replay::read("{").unwrap_err().contains(REPLAY));
+        for (from, to, says) in [
+            ("trot-cli.replay", "trot-cli.trial", "not of kind"),
+            (r#""version": 1"#, r#""version": 2"#, "not of kind"),
+            (r#""verdict": "red""#, r#""verdict": 1"#, "`verdict`"),
+            (r#""findings""#, r#""found""#, "`findings`"),
+            (r#""id""#, r#""name""#, "`id`"),
         ] {
-            let why = Check::read(&meta, Some(evidence)).unwrap_err();
-            assert!(why.contains(says), "{evidence}: {why}");
+            let why = Replay::read(&RECORD.replacen(from, to, 1)).unwrap_err();
+            assert!(why.contains(says), "{to}: {why}");
         }
-        let one = Check::read(r#"{"lastChecked": {"version": "abc"}}"#, None).unwrap();
-        assert_eq!(one.commit.as_deref(), Some("abc"));
+        let why = Replay::read(&RECORD.replace(r#""commit""#, r#""at""#)).unwrap_err();
+        assert!(why.contains("`commit`"), "{why}");
     }
 
     #[test]

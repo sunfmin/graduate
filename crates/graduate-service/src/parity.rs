@@ -83,7 +83,7 @@ type Add = fn(&mut Surface, &str) -> Result<(), String>;
 
 /// The surface: the server's OpenAPI and the app's inventory, each from
 /// the command `[surface]` names where it names one, and the flows of the
-/// product's trot ledger.
+/// product's trot-cli ledger.
 pub(crate) fn surface(dir: &Path, sources: &config::Sources) -> Result<Surface, Fault> {
     let mut surface = Surface::default();
     let commands: [(&str, &Option<String>, &str, Add); 2] = [

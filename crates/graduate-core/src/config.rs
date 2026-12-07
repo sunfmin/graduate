@@ -85,7 +85,7 @@ impl Demo {
 /// `graduate.toml` as read: the demo it pins, the catalog version the
 /// product has answered, where it says one (`graduate help catalog`), and
 /// the commands that answer its surface, and the paths whose change since a
-/// trot flow's check leaves it current (`graduate coverage --help`).
+/// trot flow's replay leaves it current (`graduate coverage --help`).
 #[derive(Debug, PartialEq, Eq)]
 pub struct Config {
     pub demo: Demo,

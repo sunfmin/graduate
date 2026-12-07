@@ -4,7 +4,7 @@ graduate keeps four files in the product's `graduate/` directory, each written b
 
 ## `{const:CONFIG}`
 
-Pins the demo: its git URL and one commit, in full. Only `init` writes `[demo]`; to move the pin, edit it. `[catalog] version`, absent until the product answers [the catalog](help:catalog), is the catalog version it has answered: raise it once the new entries are answered. `[surface]` names the commands that answer the product's surface, run in its top by `graduate parity`: `server`, the server's OpenAPI document, and `app`, the app's inventory; each absent until the product has it. `[coverage] inert`, absent until wanted, lists the globs of paths whose change since a trot flow's check leaves the check current, beside `trot/**` and `graduate/**` (`graduate coverage --help`).
+Pins the demo: its git URL and one commit, in full. Only `init` writes `[demo]`; to move the pin, edit it. `[catalog] version`, absent until the product answers [the catalog](help:catalog), is the catalog version it has answered: raise it once the new entries are answered. `[surface]` names the commands that answer the product's surface, run in its top by `graduate parity`: `server`, the server's OpenAPI document, and `app`, the app's inventory; each absent until the product has it. `[coverage] inert`, absent until wanted, lists the globs of paths whose change since a trot flow's replay leaves the replay current, beside `{const:ALWAYS_INERT}` (`graduate coverage --help`).
 
 ```toml
 [demo]
@@ -24,7 +24,7 @@ inert = ["docs/**"]
 
 ## `{const:INVENTORY}`
 
-The demo's items. Each has its `id`, `<kind>/<name>`, what it does in a sentence, and its evidence: a file of the demo, or lines of it as `<file>:<line>` or `<file>:<from>-<to>`, or `trot: <path>`, a file of the product's trot ledger, its path from the product's top under `{const:LEDGER}`.
+The demo's items. Each has its `id`, `<kind>/<name>`, what it does in a sentence, and its evidence: a file of the demo, or lines of it as `<file>:<line>` or `<file>:<from>-<to>`, or `trot: <path>`, a file of the product's trot-cli ledger, its path from the product's top under `{const:FLOWS}/`.
 
 ```yaml
 items:
@@ -40,12 +40,12 @@ items:
     what: A tap on a meal offers three others; picking one swaps it.
     evidence:
       - ios/MealPlanView.swift:88-130
-      - trot: trot/flows/swap-meal/flow.js
+      - trot: {const:FLOWS}/swap-meal/flow.json
 ```
 
 ## `{const:PARITY}`
 
-Where each item goes: under `demo:` each demo item, under `product:` each surface item no `to:` names, under `catalog:` each entry of [the catalog](help:catalog). An entry has exactly one of `to:`, `dropped:` with `adr:`, `added:` with `adr:` (product items only), and `later:`, an issue as `<checkout>#<n>`. A `to:` names the surface as `graduate parity --help` lists it. A `flow`'s `to:` also names, as `flow/<name>`, the trot flow under `trot/flows/<name>/` that walks it on the product, which `graduate coverage` holds it to.
+Where each item goes: under `demo:` each demo item, under `product:` each surface item no `to:` names, under `catalog:` each entry of [the catalog](help:catalog). An entry has exactly one of `to:`, `dropped:` with `adr:`, `added:` with `adr:` (product items only), and `later:`, an issue as `<checkout>#<n>`. A `to:` names the surface as `graduate parity --help` lists it. A `flow`'s `to:` also names, as `flow/<name>`, the trot flow under `{const:FLOWS}/<name>/` that walks it on the product, which `graduate coverage` holds it to.
 
 ```yaml
 demo:
