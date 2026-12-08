@@ -2,11 +2,11 @@
   "suites": {
     "rust": {
       "prod_lines": 3175,
-      "test_lines": 2375,
-      "tests": 114,
+      "test_lines": 2325,
+      "tests": 99,
       "failures": 0,
       "test_seconds": 0.024,
-      "covered_lines": 1911,
+      "covered_lines": 1920,
       "uncovered_lines": 11
     }
   },
@@ -17,6 +17,12 @@
       "test": "graduate::binary::catalog_lists_the_catalog_it_was_built_with_and_exits_0",
       "hash": "f004a36fc4d3ed9f",
       "reason": "Its one assertion (catalog's answer equals the ENTRIES and VERSION it was built with) maps to nothing in parity_with_a_server_command_that_fails_is_refused_and_exits_3, which only runs catalog to build its map; folding it into a parity test's setup would hide a catalog failure behind a parity one."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::parity::tests::the_empty_map_init_writes_reads",
+      "hash": "42fd40f9fa995add",
+      "reason": "It reads the map init writes (init::EMPTY) and asserts it reads as the empty Parity; the_manuals_parity_map_reads reads another text, the manual's example, and asserts only that it reads. The two texts live in different crates, so a merge would hide which one broke."
     }
   ],
   "kept_levels": [
@@ -29,8 +35,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 71,
-      "test_seconds": 3.317
+      "uncovered_lines": 62,
+      "test_seconds": 3.028
     }
   }
 }

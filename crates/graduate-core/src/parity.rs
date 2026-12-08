@@ -730,17 +730,23 @@ mod tests {
         surface
     }
 
-    /// Each catalog entry answered by an open issue.
-    fn catalog_answered() -> String {
-        catalog::ENTRIES
+    /// `map` with each catalog entry answered by an open issue.
+    fn answered(map: &str) -> String {
+        let entries: String = catalog::ENTRIES
             .iter()
-            .map(|e| format!("  {}:\n    later: product#1\n", e.id))
-            .collect()
+            .map(|e| format!("  {}:\n{LATER}", e.id))
+            .collect();
+        format!("{map}catalog:\n{entries}")
     }
 
     /// The demo's two items, and a map that places them and the surface.
     const DEMO: [&str; 2] = ["screen/meal-plan", "rule/servings"];
     const WHOLE: &str = "demo:\n  screen/meal-plan:\n    to: [screen/WeekPlan#plan.row, endpoint/meal/list, data/Meal#calories]\n  rule/servings:\n    dropped: Scaled on the server.\n    adr: docs/adr/0004-servings.md\nproduct:\n  flow/swap-meal:\n    added: A new flow.\n    adr: docs/adr/0005-swap.md\n";
+    /// The place `WHOLE` gives `rule/servings`.
+    const DROPPED: &str =
+        "    dropped: Scaled on the server.\n    adr: docs/adr/0004-servings.md\n";
+    /// The place of an entry an open issue brings.
+    const LATER: &str = "    later: product#1\n";
 
     /// What was seen: two ADRs, and the tracker's answers.
     fn seen() -> Seen {
@@ -754,232 +760,201 @@ mod tests {
         }
     }
 
-    /// Checks `map` (without its `catalog:`, which is added answered) for
-    /// the demo `DEMO`: each finding's code and item.
-    fn check_map(map: &str) -> Vec<(Flaw, String)> {
-        check_with(map, Some(1), true)
-    }
-
-    fn check_with(map: &str, version: Option<u32>, answered: bool) -> Vec<(Flaw, String)> {
-        let Answer::Parity { findings, .. } = answer(map, version, answered) else {
-            panic!("check answers parity");
-        };
-        findings.into_iter().map(|f| (f.code, f.item)).collect()
-    }
-
-    /// `check`'s answer to `map`, its catalog answered where `answered`.
-    fn answer(map: &str, version: Option<u32>, answered: bool) -> Answer {
-        let text = if answered {
-            format!("{map}catalog:\n{}", catalog_answered())
-        } else {
-            map.to_owned()
-        };
+    /// What `check` finds in `map` for the demo `DEMO`, how many items each
+    /// side has, and their places.
+    fn check_map(map: &str, version: Option<u32>) -> (Vec<Found>, [usize; 3], Sides) {
         let against = Against {
             demo: &DEMO.map(String::from),
             surface: &surface(),
             version,
             seen: &seen(),
         };
-        check(&Parity::read(&text).unwrap(), &against)
-    }
-
-    fn one(code: Flaw, item: &str) -> Vec<(Flaw, String)> {
-        vec![(code, item.to_owned())]
-    }
-
-    #[test]
-    fn a_whole_map_finds_nothing_and_counts_each_side() {
-        assert_eq!(check_map(WHOLE), []);
         let Answer::Parity {
+            findings,
             demo,
             surface,
             catalog,
-            ..
-        } = answer(WHOLE, Some(1), true)
+            places,
+        } = check(&Parity::read(map).unwrap(), &against)
         else {
             panic!("check answers parity");
         };
-        assert_eq!((demo, surface, catalog), (2, 3, catalog::ENTRIES.len()));
+        (findings, [demo, surface, catalog], places)
     }
 
-    #[test]
-    fn each_side_counts_its_places_a_named_surface_item_at_to() {
-        let places = |answer: Answer| match answer {
-            Answer::Parity { places, .. } => places,
-            _ => panic!("check answers parity"),
-        };
-        let at = |to, dropped, added, later, none| Places {
+    fn at(to: usize, dropped: usize, added: usize, later: usize, none: usize) -> Places {
+        Places {
             to,
             dropped,
             added,
             later,
             none,
-        };
-        let n = catalog::ENTRIES.len();
-        let whole = places(answer(WHOLE, Some(1), true));
-        assert_eq!(
-            (whole.demo, whole.product, whole.catalog),
-            (at(1, 1, 0, 0, 0), at(2, 0, 1, 0, 0), at(0, 0, 0, n, 0))
-        );
-        let unanswered = places(answer(WHOLE, Some(0), true));
-        assert_eq!(unanswered.catalog, at(0, 0, 0, 0, n));
-        assert_eq!(
-            (
-                whole.demo.items(),
-                whole.product.items(),
-                unanswered.catalog.items()
-            ),
-            (2, 3, n)
-        );
-        let empty_to = WHOLE.replace(
-            "    dropped: Scaled on the server.\n    adr: docs/adr/0004-servings.md\n",
-            "    to: []\n",
-        );
-        assert_eq!(
-            places(answer(&empty_to, Some(1), true)).demo,
-            at(1, 0, 0, 0, 1)
-        );
-    }
-
-    #[test]
-    fn a_demo_item_with_no_entry_or_an_empty_to_has_no_place() {
-        let map = WHOLE.replace("  rule/servings:\n    dropped: Scaled on the server.\n    adr: docs/adr/0004-servings.md\n", "");
-        assert_eq!(check_map(&map), one(Flaw::NoPlace, "rule/servings"));
-        let map = WHOLE.replace(
-            "    dropped: Scaled on the server.\n    adr: docs/adr/0004-servings.md\n",
-            "    to: []\n",
-        );
-        assert_eq!(check_map(&map), one(Flaw::NoPlace, "rule/servings"));
-        let map = WHOLE.replace(
-            "    dropped: Scaled on the server.\n    adr: docs/adr/0004-servings.md\n",
-            "",
-        );
-        assert_eq!(check_map(&map), one(Flaw::NoPlace, "rule/servings"));
-    }
-
-    #[test]
-    fn a_surface_item_no_to_names_and_with_no_entry_has_no_place() {
-        let map = WHOLE.replace(
-            "product:\n  flow/swap-meal:\n    added: A new flow.\n    adr: docs/adr/0005-swap.md\n",
-            "",
-        );
-        assert_eq!(check_map(&map), one(Flaw::NoPlace, "flow/swap-meal"));
-    }
-
-    #[test]
-    fn a_catalog_entry_with_no_entry_has_no_place() {
-        let first = catalog::ENTRIES[0].id.as_ref();
-        let answered =
-            catalog_answered().replacen(&format!("  {first}:\n    later: product#1\n"), "", 1);
-        let map = format!("{WHOLE}catalog:\n{answered}");
-        assert_eq!(check_with(&map, Some(1), false), one(Flaw::NoPlace, first));
-    }
-
-    #[test]
-    fn an_entry_with_two_places_has_two_places() {
-        let map = WHOLE.replace(
-            "    adr: docs/adr/0004-servings.md\n",
-            "    adr: docs/adr/0004-servings.md\n    later: product#1\n",
-        );
-        assert_eq!(check_map(&map), one(Flaw::TwoPlaces, "rule/servings"));
-    }
-
-    #[test]
-    fn a_surface_item_named_and_with_an_entry_has_two_places() {
-        let map = format!("{WHOLE}  screen/WeekPlan:\n    later: product#1\n");
-        assert_eq!(check_map(&map), one(Flaw::TwoPlaces, "screen/WeekPlan"));
-    }
-
-    #[test]
-    fn a_to_naming_what_the_surface_lacks_is_stale() {
-        for name in [
-            "endpoint/meal/gone",
-            "screen/WeekPlan#gone",
-            "data/Meal#fat",
-            "flow/gone",
-            "screen/Gone",
-        ] {
-            let map = WHOLE.replace("data/Meal#calories", name);
-            assert_eq!(
-                check_map(&map),
-                one(Flaw::Stale, "screen/meal-plan"),
-                "{name}"
-            );
         }
     }
 
     #[test]
-    fn a_servers_health_checks_are_names_but_no_items() {
+    fn a_whole_map_finds_nothing_and_counts_each_side_and_its_places() {
+        let n = catalog::ENTRIES.len();
+        let (findings, sides, places) = check_map(&answered(WHOLE), Some(1));
+        assert_eq!(findings, []);
+        assert_eq!(sides, [2, 3, n]);
+        assert_eq!(
+            (places.demo, places.product, places.catalog),
+            (at(1, 1, 0, 0, 0), at(2, 0, 1, 0, 0), at(0, 0, 0, n, 0)),
+            "a surface item a `to:` names counts at `to`"
+        );
+        assert_eq!((places.demo.items(), places.product.items()), (2, 3));
+        let empty_to = answered(&WHOLE.replace(DROPPED, "    to: []\n"));
+        let (_, _, places) = check_map(&empty_to, Some(1));
+        assert_eq!(places.demo, at(1, 0, 0, 0, 1), "an empty `to:` is no place");
+    }
+
+    #[test]
+    fn a_catalog_entry_past_the_version_answered_is_unanswered_and_has_no_place() {
+        let n = catalog::ENTRIES.len();
+        for (map, version) in [(WHOLE.to_owned(), None), (answered(WHOLE), Some(0))] {
+            let (findings, _, places) = check_map(&map, version);
+            assert_eq!(findings.len(), n, "{version:?}");
+            assert!(
+                findings.iter().all(|f| f.code == Flaw::Unanswered),
+                "{version:?}: {findings:?}"
+            );
+            assert_eq!(places.catalog, at(0, 0, 0, 0, n), "{version:?}");
+            assert_eq!(places.catalog.items(), n, "{version:?}");
+        }
+    }
+
+    /// Each row is a map one edit from `WHOLE` and the one finding it has, or
+    /// none. Every row is checked, and each that fails is named.
+    #[test]
+    fn a_map_finds_the_one_thing_it_leaves_unaccounted_for() {
+        let servings = |place: &str| answered(&WHOLE.replace(DROPPED, place));
+        let edited = |from: &str, to: &str| answered(&WHOLE.replace(from, to));
+        let first = catalog::ENTRIES[0].id.as_ref();
+        let first_entry =
+            |entry: &str| answered(WHOLE).replacen(&format!("  {first}:\n{LATER}"), entry, 1);
+        let swap =
+            "product:\n  flow/swap-meal:\n    added: A new flow.\n    adr: docs/adr/0005-swap.md\n";
+        let flaw = |code, item| Some((code, item));
+        let mut rows = vec![
+            (
+                "a demo item with no entry",
+                edited(&format!("  rule/servings:\n{DROPPED}"), ""),
+                flaw(Flaw::NoPlace, "rule/servings"),
+            ),
+            (
+                "a demo item with an empty to",
+                servings("    to: []\n"),
+                flaw(Flaw::NoPlace, "rule/servings"),
+            ),
+            (
+                "a demo item with an empty entry",
+                servings(""),
+                flaw(Flaw::NoPlace, "rule/servings"),
+            ),
+            (
+                "a surface item no to names and with no entry",
+                edited(swap, ""),
+                flaw(Flaw::NoPlace, "flow/swap-meal"),
+            ),
+            (
+                "a catalog entry with no entry",
+                first_entry(""),
+                flaw(Flaw::NoPlace, first),
+            ),
+            (
+                "a catalog entry that names the surface",
+                first_entry(&format!("  {first}:\n    to: screen/WeekPlan#plan.row\n")),
+                None,
+            ),
+            (
+                "an entry with two places",
+                servings(&format!("{DROPPED}{LATER}")),
+                flaw(Flaw::TwoPlaces, "rule/servings"),
+            ),
+            (
+                "a surface item named and with an entry",
+                answered(&format!("{WHOLE}  screen/WeekPlan:\n{LATER}")),
+                flaw(Flaw::TwoPlaces, "screen/WeekPlan"),
+            ),
+            (
+                "an entry for an item the surface lacks",
+                answered(&format!("{WHOLE}  endpoint/gone:\n{LATER}")),
+                flaw(Flaw::NoItem, "endpoint/gone"),
+            ),
+            (
+                "an entry for an item the demo lacks",
+                edited("product:\n", &format!("  rule/gone:\n{LATER}product:\n")),
+                flaw(Flaw::NoItem, "rule/gone"),
+            ),
+            (
+                "an entry for an item the catalog lacks",
+                format!("{}  account/gone:\n{LATER}", answered(WHOLE)),
+                flaw(Flaw::NoItem, "account/gone"),
+            ),
+            (
+                "added on a demo item",
+                edited("    dropped: Scaled", "    added: Scaled"),
+                flaw(Flaw::WrongSide, "rule/servings"),
+            ),
+            (
+                "dropped on a surface item",
+                edited("    added: A new flow.", "    dropped: A new flow."),
+                flaw(Flaw::WrongSide, "flow/swap-meal"),
+            ),
+            (
+                "dropped with no adr",
+                edited("    adr: docs/adr/0004-servings.md\n", ""),
+                flaw(Flaw::NoAdr, "rule/servings"),
+            ),
+            (
+                "added with no adr",
+                edited("    adr: docs/adr/0005-swap.md\n", ""),
+                flaw(Flaw::NoAdr, "flow/swap-meal"),
+            ),
+            ("a later issue open", servings(LATER), None),
+            (
+                "a later issue closed",
+                servings("    later: product#2\n"),
+                flaw(Flaw::ClosedLater, "rule/servings"),
+            ),
+            (
+                "a later issue the tracker lacks",
+                servings("    later: product#3\n"),
+                flaw(Flaw::NoIssue, "rule/servings"),
+            ),
+        ];
+        for (name, found) in [
+            ("endpoint/meal/gone", flaw(Flaw::Stale, "screen/meal-plan")),
+            (
+                "screen/WeekPlan#gone",
+                flaw(Flaw::Stale, "screen/meal-plan"),
+            ),
+            ("data/Meal#fat", flaw(Flaw::Stale, "screen/meal-plan")),
+            ("flow/gone", flaw(Flaw::Stale, "screen/meal-plan")),
+            ("screen/Gone", flaw(Flaw::Stale, "screen/meal-plan")),
+            ("data/Meal", None),
+            // A field of a variant.
+            ("data/Request#day", None),
+            ("endpoint/healthz", None),
+            ("endpoint/readyz", None),
+        ] {
+            rows.push((name, edited("data/Meal#calories", name), found));
+        }
+        // The health checks are names of a server's surface only, and no items.
         for probe in ["endpoint/healthz", "endpoint/readyz"] {
-            let map = WHOLE.replace("data/Meal#calories", probe);
-            assert_eq!(check_map(&map), [], "{probe}");
-            assert!(!surface().items.contains(probe), "{probe}");
+            assert!(!surface().items.contains(probe), "{probe} is an item");
         }
         let mut no_server = Surface::default();
         no_server.add_flow("swap-meal");
-        assert!(!no_server.names.contains("endpoint/healthz"));
-    }
-
-    #[test]
-    fn data_and_fields_of_a_variant_are_names() {
-        let map = WHOLE.replace("data/Meal#calories", "data/Request#day");
-        assert_eq!(check_map(&map), []);
-        let map = WHOLE.replace("data/Meal#calories", "data/Meal");
-        assert_eq!(check_map(&map), []);
-    }
-
-    #[test]
-    fn an_entry_for_an_item_its_side_lacks_is_no_item() {
-        let map = format!("{WHOLE}  endpoint/gone:\n    later: product#1\n");
-        assert_eq!(check_map(&map), one(Flaw::NoItem, "endpoint/gone"));
-        let map = WHOLE.replace(
-            "product:\n",
-            "  rule/gone:\n    later: product#1\nproduct:\n",
+        assert!(
+            !no_server.names.contains("endpoint/healthz"),
+            "a product with no server has a health check"
         );
-        assert_eq!(check_map(&map), one(Flaw::NoItem, "rule/gone"));
-        let map = format!(
-            "{WHOLE}catalog:\n{}  account/gone:\n    later: product#1\n",
-            catalog_answered()
-        );
-        assert_eq!(
-            check_with(&map, Some(1), false),
-            one(Flaw::NoItem, "account/gone")
-        );
-    }
-
-    #[test]
-    fn added_on_a_demo_item_or_dropped_on_a_surface_item_is_the_wrong_side() {
-        let map = WHOLE.replace(
-            "    dropped: Scaled on the server.",
-            "    added: Scaled on the server.",
-        );
-        assert_eq!(check_map(&map), one(Flaw::WrongSide, "rule/servings"));
-        let map = WHOLE.replace("    added: A new flow.", "    dropped: A new flow.");
-        assert_eq!(check_map(&map), one(Flaw::WrongSide, "flow/swap-meal"));
-    }
-
-    #[test]
-    fn dropped_or_added_with_no_adr_is_no_adr() {
-        let map = WHOLE.replace("    adr: docs/adr/0004-servings.md\n", "");
-        assert_eq!(check_map(&map), one(Flaw::NoAdr, "rule/servings"));
-        let map = WHOLE.replace("    adr: docs/adr/0005-swap.md\n", "");
-        assert_eq!(check_map(&map), one(Flaw::NoAdr, "flow/swap-meal"));
-    }
-
-    #[test]
-    fn an_adr_the_product_lacks_is_no_adr_file() {
         for adr in ["docs/adr/0009-gone.md", "../docs/adr/0004-servings.md"] {
-            let map = WHOLE.replace("docs/adr/0004-servings.md", adr);
-            assert_eq!(
-                check_map(&map),
-                one(Flaw::NoAdrFile, "rule/servings"),
-                "{adr}"
-            );
+            let map = edited("docs/adr/0004-servings.md", adr);
+            rows.push((adr, map, flaw(Flaw::NoAdrFile, "rule/servings")));
         }
-    }
-
-    #[test]
-    fn a_later_that_is_no_issue_is_a_bad_later() {
         for later in [
             "product",
             "product#",
@@ -988,63 +963,18 @@ mod tests {
             "pro duct#1",
             "product#x",
         ] {
-            let map = WHOLE.replace(
-                "    dropped: Scaled on the server.\n    adr: docs/adr/0004-servings.md\n",
-                &format!("    later: \"{later}\"\n"),
-            );
-            assert_eq!(
-                check_map(&map),
-                one(Flaw::BadLater, "rule/servings"),
-                "{later}"
-            );
+            let map = servings(&format!("    later: \"{later}\"\n"));
+            rows.push((later, map, flaw(Flaw::BadLater, "rule/servings")));
         }
-    }
-
-    #[test]
-    fn a_later_issue_closed_is_closed_later_and_one_missing_is_no_issue() {
-        let later = |issue: &str| {
-            WHOLE.replace(
-                "    dropped: Scaled on the server.\n    adr: docs/adr/0004-servings.md\n",
-                &format!("    later: {issue}\n"),
-            )
-        };
-        assert_eq!(check_map(&later("product#1")), []);
-        assert_eq!(
-            check_map(&later("product#2")),
-            one(Flaw::ClosedLater, "rule/servings")
-        );
-        assert_eq!(
-            check_map(&later("product#3")),
-            one(Flaw::NoIssue, "rule/servings")
-        );
-    }
-
-    #[test]
-    fn a_catalog_entry_past_the_version_answered_is_unanswered() {
-        let found = check_with(WHOLE, None, false);
-        assert_eq!(found.len(), catalog::ENTRIES.len());
-        assert!(
-            found.iter().all(|(code, _)| *code == Flaw::Unanswered),
-            "{found:?}"
-        );
-        let found = check_with(
-            &format!("{WHOLE}catalog:\n{}", catalog_answered()),
-            Some(0),
-            false,
-        );
-        assert_eq!(found.len(), catalog::ENTRIES.len());
-    }
-
-    #[test]
-    fn a_catalog_entry_may_name_the_surface() {
-        let first = catalog::ENTRIES[0].id.as_ref();
-        let answered = catalog_answered().replacen(
-            &format!("  {first}:\n    later: product#1\n"),
-            &format!("  {first}:\n    to: screen/WeekPlan#plan.row\n"),
-            1,
-        );
-        let map = format!("{WHOLE}catalog:\n{answered}");
-        assert_eq!(check_with(&map, Some(1), false), []);
+        let mut wrong = Vec::new();
+        for (case, map, expected) in &rows {
+            let (findings, ..) = check_map(map, Some(1));
+            let found: Vec<_> = findings.iter().map(|f| (f.code, f.item.as_str())).collect();
+            if found != Vec::from_iter(*expected) {
+                wrong.push(format!("{case}: found {found:?}, not {expected:?}"));
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
     #[test]
@@ -1123,24 +1053,5 @@ mod tests {
                 .contains("screen 1")
         );
         assert!(surface.add_app("{}").unwrap_err().contains("screens"));
-    }
-
-    #[test]
-    fn findings_exit_1_and_none_exit_0() {
-        let answer = |findings| Answer::Parity {
-            findings,
-            demo: 0,
-            surface: 0,
-            catalog: 0,
-            places: Sides::default(),
-        };
-        let found = found(Flaw::Stale, "a/b", String::new(), "");
-        assert_eq!(
-            (
-                answer(vec![]).exit_code().get(),
-                answer(vec![found]).exit_code().get()
-            ),
-            (0, 1)
-        );
     }
 }
