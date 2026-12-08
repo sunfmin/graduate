@@ -9,7 +9,8 @@ use graduate_core::{
     Answer, Fault, Refusal,
     config::{self, Config},
     coverage::{self, REPLAY, Replay, Seen},
-    parity::{FLOWS, Parity, Surface},
+    parity::Parity,
+    surface::{FLOWS, Surface},
 };
 
 use crate::{git, initialised, parity::surface, product, read};

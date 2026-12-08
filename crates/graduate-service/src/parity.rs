@@ -13,7 +13,8 @@ use graduate_core::{
     Answer, Fault, Refusal,
     config::{self, Config},
     inventory::Inventory,
-    parity::{self, Against, Issue, Parity, Seen, Surface},
+    parity::{self, Against, Issue, Parity, Seen},
+    surface::{FLOWS, Surface},
 };
 
 use crate::{initialised, io_fault, product};
@@ -98,7 +99,7 @@ pub(crate) fn surface(dir: &Path, sources: &config::Sources) -> Result<Surface, 
             })?;
         }
     }
-    let flows = dir.join(parity::FLOWS);
+    let flows = dir.join(FLOWS);
     let entries = match fs::read_dir(&flows) {
         Ok(entries) => entries,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(surface),

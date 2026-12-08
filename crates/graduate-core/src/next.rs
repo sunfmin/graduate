@@ -8,9 +8,9 @@ use serde::{Deserialize, Serialize};
 use crate::{
     Answer, catalog,
     config::{IGNORE, INVENTORY, PARITY},
-    coverage, inventory,
-    parity::{self, FLOWS},
+    coverage, inventory, parity,
     report::{Account, kind},
+    surface::FLOWS,
 };
 
 /// What a task is for.

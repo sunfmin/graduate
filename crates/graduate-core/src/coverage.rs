@@ -11,7 +11,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::{
     Answer,
     inventory::matcher,
-    parity::{FLOWS, Parity, Surface, json},
+    json,
+    parity::Parity,
+    surface::{FLOWS, Surface},
 };
 use globset::GlobMatcher;
 use serde::{Deserialize, Serialize};
