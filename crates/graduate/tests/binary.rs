@@ -193,14 +193,15 @@ fn init_pins_the_demo_run_again_changes_nothing_and_without_a_demo_checks_the_pi
         product.join(&checkout).join("App.swift").is_file(),
         "first init checks the demo's files out"
     );
-    // git ignores the checkout: nothing under .work is untracked.
+    // git shows each file written, uncommitted, and ignores the checkout.
     let status = git(
         &product,
         &["status", "--porcelain", "--untracked-files=all"],
     );
-    assert!(
-        !status.contains(".work"),
-        "first init ignores .work: {status}"
+    assert_eq!(
+        status,
+        "?? .gitignore\n?? graduate/graduate.toml\n?? graduate/ignore.yaml\n?? graduate/inventory/demo.yaml\n?? graduate/parity.yaml",
+        "first init leaves its files, and only them, to git"
     );
 
     // Run again: changes nothing.
