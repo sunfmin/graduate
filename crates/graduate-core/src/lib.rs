@@ -333,4 +333,31 @@ mod tests {
         );
         assert_eq!(exits(&[Refusal::Io]), [5]);
     }
+
+    #[test]
+    fn an_init_request_carries_its_commit_as_text_and_takes_only_a_full_one() {
+        let body = |commit: &str| {
+            serde_json::json!({
+                "command": "init",
+                "demo": {"url": "https://h/demo", "commit": commit},
+                "dir": ".",
+                "dry_run": false,
+            })
+        };
+        let full = "0123456789abcdef0123456789abcdef01234567";
+        let request = Request::Init {
+            demo: Some(config::Demo::parse(&format!("https://h/demo@{full}")).unwrap()),
+            dir: String::from("."),
+            dry_run: false,
+        };
+        assert_eq!(serde_json::to_value(&request).unwrap(), body(full));
+        assert_eq!(
+            serde_json::from_value::<Request>(body(full)).unwrap(),
+            request
+        );
+        for commit in ["main", "0123abc"] {
+            let refused = serde_json::from_value::<Request>(body(commit)).unwrap_err();
+            assert_eq!(refused.to_string(), "not a commit in full", "{commit}");
+        }
+    }
 }
