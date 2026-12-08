@@ -13,7 +13,7 @@ use crate::{
     inventory::matcher,
     json,
     parity::Parity,
-    surface::{FLOWS, Surface},
+    surface::{FLOWS, Surface, whole},
 };
 use globset::GlobMatcher;
 use serde::{Deserialize, Serialize};
@@ -296,15 +296,15 @@ fn screen_lacks(to: &[String], surface: &Surface) -> Vec<Missing> {
     }
     let mut lacks = Vec::new();
     for name in screens {
-        let screen = name.split_once('#').map_or(name.as_str(), |(s, _)| s);
-        if !surface.items.contains(screen) {
+        let screen = whole(name);
+        if !surface.items().contains(screen) {
             lacks.push(missing(
                 Lack::NoScreen,
                 name,
                 format!("the app's inventory has no {screen}"),
                 fix,
             ));
-        } else if !surface.names.contains(name) {
+        } else if !surface.has(name) {
             lacks.push(missing(
                 Lack::NoIdentifier,
                 name,

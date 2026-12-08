@@ -13,19 +13,29 @@ use crate::json;
 pub const FLOWS: &str = "qa/flows";
 /// The health checks every agent-cli server answers outside its OpenAPI, on
 /// purpose: each the name `endpoint/<path>` of a server's surface.
-pub const PROBES: [&str; 2] = ["healthz", "readyz"];
+const PROBES: [&str; 2] = ["healthz", "readyz"];
 
 /// The product's surface: the items that need a place (its endpoints,
 /// screens and flows), and every name a `to:` may use (those items, its
 /// data, and their parts as `<item>#<part>`).
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct Surface {
-    pub items: BTreeSet<String>,
-    pub names: BTreeSet<String>,
+    items: BTreeSet<String>,
+    names: BTreeSet<String>,
 }
 
 impl Surface {
-    /// An item that needs a place.
+    /// The items that need a place.
+    pub fn items(&self) -> &BTreeSet<String> {
+        &self.items
+    }
+
+    /// Whether a `to:` may use `name`: an item, data, or a part of either.
+    pub fn has(&self, name: &str) -> bool {
+        self.names.contains(name)
+    }
+
+    /// Adds an item that needs a place.
     fn item(&mut self, id: String) {
         self.names.insert(id.clone());
         self.items.insert(id);
@@ -98,6 +108,11 @@ impl Surface {
     pub fn add_flow(&mut self, name: &str) {
         self.item(format!("flow/{name}"));
     }
+}
+
+/// What `name` is, or is a part of: the `<item>` of `<item>#<part>`.
+pub fn whole(name: &str) -> &str {
+    name.split_once('#').map_or(name, |(whole, _)| whole)
 }
 
 /// The fields of a schema: its own properties, and those of each schema of

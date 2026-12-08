@@ -8,7 +8,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 use yaml_rust2::{Yaml, YamlLoader};
 
-use crate::{Answer, Fault, Refusal, catalog, config::PARITY, json, surface::Surface};
+use crate::{
+    Answer, Fault, Refusal, catalog,
+    config::PARITY,
+    json,
+    surface::{self, Surface},
+};
 
 /// The environment variable that names the tracker in place of factorium.
 pub const TRACKER_VAR: &str = "GRADUATE_TRACKER";
@@ -312,7 +317,7 @@ pub fn check(parity: &Parity, against: &Against) -> Answer {
     for (side, (id, entry)) in parity.entries() {
         let known = match side {
             Side::Demo => demo.contains(id.as_str()),
-            Side::Product => against.surface.items.contains(id),
+            Side::Product => against.surface.items().contains(id),
             Side::Catalog => entries.contains(id.as_str()),
         };
         if !known {
@@ -328,7 +333,7 @@ pub fn check(parity: &Parity, against: &Against) -> Answer {
             findings.push(no_place(Side::Demo, id));
         }
     }
-    for id in &against.surface.items {
+    for id in against.surface.items() {
         let entry = entry_of(&parity.product, id);
         let is_named = named.contains(id.as_str());
         if is_named {
@@ -371,7 +376,7 @@ pub fn check(parity: &Parity, against: &Against) -> Answer {
     Answer::Parity {
         findings,
         demo: demo.len(),
-        surface: against.surface.items.len(),
+        surface: against.surface.items().len(),
         catalog: catalog::ENTRIES.len(),
         places,
     }
@@ -475,7 +480,7 @@ fn check_entry<'a>(
         ));
     }
     for name in entry.to.iter().flatten() {
-        if !against.surface.names.contains(name) {
+        if !against.surface.has(name) {
             findings.push(found(
                 Flaw::Stale,
                 id,
@@ -483,8 +488,8 @@ fn check_entry<'a>(
                 "name what the product has: its endpoints and fields from the server's OpenAPI, its screens and identifiers from the app's inventory, its flows under qa/flows/",
             ));
         }
-        let item = name.split_once('#').map_or(name.as_str(), |(item, _)| item);
-        if side != Side::Product && against.surface.items.contains(item) {
+        let item = surface::whole(name);
+        if side != Side::Product && against.surface.items().contains(item) {
             named.insert(item);
         }
     }
@@ -796,11 +801,11 @@ mod tests {
         for probe in ["endpoint/healthz", "endpoint/readyz"] {
             let map = WHOLE.replace("data/Meal#calories", probe);
             assert_eq!(check_map(&map), [], "{probe}");
-            assert!(!surface().items.contains(probe), "{probe}");
+            assert!(!surface().items().contains(probe), "{probe}");
         }
         let mut no_server = Surface::default();
         no_server.add_flow("swap-meal");
-        assert!(!no_server.names.contains("endpoint/healthz"));
+        assert!(!no_server.has("endpoint/healthz"));
     }
 
     #[test]

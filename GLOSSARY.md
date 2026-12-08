@@ -36,6 +36,9 @@ A glob of demo files that no item cites, with why, in graduate/ignore.yaml.
 The product's items, read by graduate from the product itself, never written by hand.
 _Avoid_: catalog, product inventory
 
+**part**:
+What a `to:` may name inside something of the surface, as `<item>#<part>`: a field of its data, an identifier of a screen. A part needs no place of its own.
+
 **catalog**:
 What every product needs before it ships, whatever its demo did, compiled into graduate with a version: each entry `<domain>/<name>` with why and how it counts as done. A product answers each entry as it answers a demo item.
 _Avoid_: checklist, requirements
