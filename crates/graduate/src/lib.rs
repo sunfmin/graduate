@@ -16,7 +16,7 @@ use graduate_core::{
     Answer, Catalog, ExitCode as Exit, Formats, Model, Refusal, Request, VERSION, catalog, config,
     coverage,
     inventory::{Flaw, Kind},
-    next, parity, report,
+    next, parity, report, surface,
 };
 #[cfg(feature = "local")]
 use graduate_service as service;
@@ -313,7 +313,7 @@ fn help() -> Help {
         .constant("PARITY", config::PARITY)
         .constant("IGNORE", config::IGNORE)
         .constant("CHECKOUTS", config::CHECKOUTS)
-        .constant("FLOWS", parity::FLOWS)
+        .constant("FLOWS", surface::FLOWS)
         .constant("TRACKER", parity::TRACKER)
         .constant("TRACKER_VAR", parity::TRACKER_VAR)
         .constant("FOUND", Exit::FOUND.get())

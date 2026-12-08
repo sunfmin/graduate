@@ -17,6 +17,7 @@ pub mod inventory;
 pub mod next;
 pub mod parity;
 pub mod report;
+pub mod surface;
 
 /// The binary's name, as its messages write it.
 pub const BINARY: &str = "graduate";
@@ -45,6 +46,15 @@ pub struct Formats;
 #[derive(agent_help::Topic)]
 #[topic(name = "catalog")]
 pub struct Catalog;
+
+/// A command's JSON, read as YAML, of which it is a part.
+fn json(text: &str) -> Result<yaml_rust2::Yaml, String> {
+    let documents = yaml_rust2::YamlLoader::load_from_str(text).map_err(|e| e.to_string())?;
+    documents
+        .into_iter()
+        .next()
+        .ok_or_else(|| String::from("it is empty"))
+}
 
 /// A command, as data: what the binary parsed, and the body of its HTTP call.
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]

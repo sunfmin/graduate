@@ -12,7 +12,7 @@ use yaml_rust2::{Yaml, YamlLoader};
 use crate::{
     Answer, Fault, Refusal,
     config::{IGNORE, INVENTORY},
-    parity::FLOWS,
+    surface::FLOWS,
 };
 
 /// What an item is: the part of its id before `/`.
