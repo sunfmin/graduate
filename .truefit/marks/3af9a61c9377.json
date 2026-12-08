@@ -1,0 +1,6 @@
+{
+  "mark": "promise",
+  "sentence": "`init` writes only files that are absent (the product's graduate.toml, the empty inventory, parity map and ignore list) and adds one line to `.gitignore`, all in the product's repository and uncommitted until someone commits them, so `git status` shows each and `git clean` / `git checkout` takes it back.",
+  "source": "docs/adr/0003-init-is-undone-by-git.md:8",
+  "why": "what init does to the product's files, which a run could break"
+}

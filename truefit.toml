@@ -30,3 +30,15 @@ name = "catalog-ids-kept"
 says = "An entry is never removed or renamed: answers name it by id."
 source = "docs/adr/0002-production-catalog.md:10"
 check = ["test version_1_holds_what_the_owner_listed"]
+
+[[promise]]
+name = "init-undone-by-git"
+says = "`init` writes only files that are absent (the product's graduate.toml, the empty inventory, parity map and ignore list) and adds one line to `.gitignore`, all in the product's repository and uncommitted until someone commits them, so `git status` shows each and `git clean` / `git checkout` takes it back."
+source = "docs/adr/0003-init-is-undone-by-git.md:8"
+check = ["test an_empty_product_gets_every_file_and_the_demo, a_product_initialised_already_changes_nothing, gitignore_gains_its_line_after_a_newline, init_pins_the_demo_run_again_changes_nothing_and_without_a_demo_checks_the_pin_out"]
+
+[[promise]]
+name = "init-never-rewrites"
+says = "It never rewrites a file that exists: a graduate.toml that pins another demo is refused."
+source = "docs/adr/0003-init-is-undone-by-git.md:8"
+check = ["test a_product_initialised_already_changes_nothing, another_pin_is_refused_not_rewritten, init_pins_the_demo_run_again_changes_nothing_and_without_a_demo_checks_the_pin_out"]

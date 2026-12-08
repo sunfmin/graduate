@@ -1,0 +1,6 @@
+{
+  "mark": "promise",
+  "sentence": "It never rewrites a file that exists: a graduate.toml that pins another demo is refused.",
+  "source": "docs/adr/0003-init-is-undone-by-git.md:8",
+  "why": "what init does to the product's files, which a run could break"
+}
