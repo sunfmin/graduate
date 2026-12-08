@@ -8,6 +8,7 @@ agent-cli's [state](https://github.com/sunfmin/agent-cli) rule, as `agent-cli do
 - **The product's git is the undo.** `init` writes only files that are absent (the product's graduate.toml, the empty inventory, parity map and ignore list) and adds one line to `.gitignore`, all in the product's repository and uncommitted until someone commits them, so `git status` shows each and `git clean` / `git checkout` takes it back. It never rewrites a file that exists: a graduate.toml that pins another demo is refused.
 - **The checkout is no state.** The demo it clones goes under `.work/`, which that `.gitignore` line keeps out of git; it is fetched again from the pin whenever it is missing, so removing it loses nothing.
 - **Not irreversible.** `init` sends nothing out and deletes nothing it holds no copy of, so `"undo": null` with `irreversible` would be false.
+- **What else goes quiet.** The departure silences `state` whole: `agent-cli doctor` no longer answers a tool without `--dry-run`, which `init` takes, nor a write graduate gains later that answers no `undo`. Such a write answers one, or decides here why not.
 
 ## Considered
 
