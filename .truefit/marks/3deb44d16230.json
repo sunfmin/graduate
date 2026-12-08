@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "agent-cli's [state](https://github.com/sunfmin/agent-cli) rule, as `agent-cli doctor` reads it since agent-cli v0.1.25, asks every write that answers `changed` to answer `undo` beside it, command lines of the tool itself that put the world back, or `\"undo\": null` with `irreversible`. graduate has one write, `init`, and answers neither.",
+  "source": "docs/adr/0003-init-is-undone-by-git.md:3",
+  "why": "it describes agent-cli's rule and that init departs from it, not a behaviour graduate keeps"
+}
