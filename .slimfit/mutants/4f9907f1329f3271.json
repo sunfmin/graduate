@@ -1,0 +1,51 @@
+{
+  "tree": "b4455dbb71d32230f7b669cd7435e263ef908838+34f03b98b855fba3",
+  "picker": "codex:01a2564b-1e85-74e0-8053-c945221ddbff:default",
+  "author": "claude-code:e6396912-053f-5c42-8fe8-552813c293f4:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/graduate-core/src/parity.rs:259:9: replace <impl std::fmt::Display for Issue>::fmt -> std::fmt::Result with Ok(Default::default())",
+        "why": "The merged closed and missing issue cases check the finding code and item, so a diagnostic that omits the issue reference could pass.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-core/src/parity.rs:243:30: replace || with && in Issue::parse",
+        "why": "The malformed issue cases omit a leading plus, which integer parsing may accept if the digits-only guard is weakened.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/graduate-core/src/lib.rs:303:48: replace match guard !findings.is_empty() with true in Answer::exit_code",
+        "why": "The whole-map test checks that there are no findings, while the deleted exit-code test directly checked that a clean parity answer exits zero.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/graduate-core/src/parity.rs:791: a_whole_map_finds_nothing_and_counts_each_side",
+      "crates/graduate-core/src/parity.rs:806: each_side_counts_its_places_a_named_surface_item_at_to",
+      "crates/graduate-core/src/parity.rs:845: a_demo_item_with_no_entry_or_an_empty_to_has_no_place",
+      "crates/graduate-core/src/parity.rs:861: a_surface_item_no_to_names_and_with_no_entry_has_no_place",
+      "crates/graduate-core/src/parity.rs:870: a_catalog_entry_with_no_entry_has_no_place",
+      "crates/graduate-core/src/parity.rs:879: an_entry_with_two_places_has_two_places",
+      "crates/graduate-core/src/parity.rs:888: a_surface_item_named_and_with_an_entry_has_two_places",
+      "crates/graduate-core/src/parity.rs:894: a_to_naming_what_the_surface_lacks_is_stale",
+      "crates/graduate-core/src/parity.rs:912: a_servers_health_checks_are_names_but_no_items",
+      "crates/graduate-core/src/parity.rs:924: data_and_fields_of_a_variant_are_names",
+      "crates/graduate-core/src/parity.rs:932: an_entry_for_an_item_its_side_lacks_is_no_item",
+      "crates/graduate-core/src/parity.rs:951: added_on_a_demo_item_or_dropped_on_a_surface_item_is_the_wrong_side",
+      "crates/graduate-core/src/parity.rs:962: dropped_or_added_with_no_adr_is_no_adr",
+      "crates/graduate-core/src/parity.rs:970: an_adr_the_product_lacks_is_no_adr_file",
+      "crates/graduate-core/src/parity.rs:982: a_later_that_is_no_issue_is_a_bad_later",
+      "crates/graduate-core/src/parity.rs:1004: a_later_issue_closed_is_closed_later_and_one_missing_is_no_issue",
+      "crates/graduate-core/src/parity.rs:1023: a_catalog_entry_past_the_version_answered_is_unanswered",
+      "crates/graduate-core/src/parity.rs:1039: a_catalog_entry_may_name_the_surface",
+      "crates/graduate-core/src/parity.rs:1129: findings_exit_1_and_none_exit_0"
+    ]
+  },
+  "added_lines": 0
+}

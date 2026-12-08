@@ -962,6 +962,7 @@ mod tests {
             "product#0",
             "pro duct#1",
             "product#x",
+            "product#+1",
         ] {
             let map = servings(&format!("    later: \"{later}\"\n"));
             rows.push((later, map, flaw(Flaw::BadLater, "rule/servings")));
