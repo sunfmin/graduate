@@ -25,6 +25,17 @@
       "reason": "It reads the map init writes (init::EMPTY) and asserts it reads as the empty Parity; the_manuals_parity_map_reads reads another text, the manual's example, and asserts only that it reads. The two texts live in different crates, so a merge would hide which one broke."
     }
   ],
+  "kept_spans": [
+    {
+      "suite": "rust",
+      "file": "crates/graduate-service/src/lib.rs",
+      "start": 104,
+      "end": 109,
+      "function": "check_inventory (closure)",
+      "hash": "9f81197aa26ca332",
+      "reason": "git_fault: the refusal when git cannot list or read the demo's checkout at its commit. Reaching it takes a real git checkout at the pinned commit whose ls-tree or cat-file then fails, so only spawned git reaches it; a fast test could not assert it"
+    }
+  ],
   "kept_levels": [
     {
       "suite": "rust",
