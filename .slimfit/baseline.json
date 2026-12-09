@@ -199,6 +199,16 @@
       "reason": "It asserts Plan::changes is true for a plan that only fetches and one that only writes; fetch_only's test asserts the plan's fields and never calls changes. No assertion maps."
     }
   ],
+  "kept_files": [
+    {
+      "suite": "rust",
+      "file": "crates/graduate-core/src/parity.rs",
+      "prod_lines": 493,
+      "commits_90d": 13,
+      "commits_total": 13,
+      "reason": "Deep already: its interface is Parity::read (the map's text to the model, refusing what does not read), to_read (the flows and issues the effect crate must fetch) and check (the model against what was seen, to one Answer), with Issue::parse and state for the tracker's answer. Behind them sit the YAML reading, each side's entries, adr and later rules and every finding; its tests go through read and check. Its churn is the map's format growing (catalog, adr, later), each in this one home, not a concept spread over modules."
+    }
+  ],
   "kept_spans": [
     {
       "suite": "rust",
