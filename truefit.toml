@@ -11,7 +11,7 @@ tests = "cargo nextest list --workspace --message-format oneline | sed 's/ /::/'
 name = "every-item-accounted"
 says = "So graduate requires that every item has an account, never that the two sides give the same output."
 source = "docs/adr/0001-demo-to-product.md:9"
-check = ["test a_demo_item_with_no_entry_or_an_empty_to_has_no_place, a_surface_item_no_to_names_and_with_no_entry_has_no_place, a_whole_map_finds_nothing_and_counts_each_side"]
+check = ["test a_map_finds_the_one_thing_it_leaves_unaccounted_for, a_whole_map_finds_nothing_and_counts_each_side_and_its_places"]
 
 [[promise]]
 name = "one-place-each"
