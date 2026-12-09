@@ -137,6 +137,42 @@
       "test": "graduate-core::config::tests::the_config_reads_back_as_the_demo_it_pins",
       "hash": "57a5ab10619f98e9",
       "reason": "It asserts the whole Config the text init writes reads back as (no catalog, no surface, no inert): the round trip. The surface test asserts only the surface of another text; folding them would hide whether the round trip or the surface broke."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::coverage::tests::a_flow_replayed_on_an_older_commit_is_old_unless_only_inert_paths_changed",
+      "hash": "994fff6999821c11",
+      "reason": "It asserts Old for a replay on an older commit with live paths changed or on a commit apart, and Verified when only inert paths changed; the red test asserts Red and its message on the head's commit. No assertion maps; each state is its own test so a failure names the rule that broke."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::coverage::tests::a_flow_whose_last_replay_is_not_green_is_red_naming_what_failed",
+      "hash": "9592760afd25f4fd",
+      "reason": "It asserts Red, its message naming the failed finding and its fix for red and cutoff replays; the green test asserts Verified and the counts. No assertion maps; folding them would hide which state broke."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::coverage::tests::a_screen_is_verified_once_the_app_has_it_and_each_identifier_named",
+      "hash": "e4040cad1f901473",
+      "reason": "It asserts the screen's NoIdentifier, NoScreen and NoWalk lacks; the green test asserts both items Verified. No assertion maps; folding them would hide whether a screen's lack or a flow's verdict broke."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::coverage::tests::a_flow_replayed_green_on_the_products_commit_is_verified",
+      "hash": "9c3ba18eb38d52e4",
+      "reason": "It asserts both the flow and the screen Verified and the counts (2 verified, 0 declared); the older-commit test asserts only the flow's state, never the screen's or the counts. Folding it in would hide whether the head case or the inert-path rule broke."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::coverage::tests::a_flow_with_no_replay_or_no_trot_flow_is_declared",
+      "hash": "258c166ffc4fe30c",
+      "reason": "It asserts Unchecked for a flow with no replay and NoWalk for one whose to names no trot flow; the green test asserts Verified. No assertion maps; folding them would hide which lack broke."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::coverage::tests::declared_items_fail_nothing",
+      "hash": "fbfe8cefa64920f2",
+      "reason": "It asserts a coverage answer with a declared item exits 0; inventory's exit test asserts the exit codes of an inventory answer, another variant. No assertion maps."
     }
   ],
   "kept_spans": [
