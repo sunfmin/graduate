@@ -228,3 +228,27 @@ pub(crate) fn io_fault(path: &Path, error: &io::Error) -> Fault {
         fix: String::from("make the path readable and writable, then run the command again"),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The one fault `handle` refuses `request` with.
+    fn refusal(request: Request) -> Fault {
+        match handle(request) {
+            Answer::Refused { mut faults, .. } if faults.len() == 1 => faults.remove(0),
+            other => panic!("not refused with one fault: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_dir_that_is_a_file_is_no_product() {
+        let file = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml");
+        let fault = refusal(Request::InventoryCheck {
+            dir: String::from(file),
+        });
+        assert_eq!(fault.code, Refusal::NoProduct, "{fault:?}");
+        assert!(fault.message.contains(file), "{fault:?}");
+        assert!(fault.fix.contains("--dir"), "{fault:?}");
+    }
+}
