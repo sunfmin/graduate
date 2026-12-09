@@ -215,6 +215,14 @@
       "commits_90d": 17,
       "commits_total": 17,
       "reason": "It is the crate's protocol, not a module to deepen: Request (one variant per command), Answer (one per answer, with its exit code derived here so a local and a remote run exit alike), Fault and Refusal, and the help types. Each new command adds its variant here by design, which is its churn; splitting it would spread the one home of the command set and the exit codes over files."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/graduate-core/src/inventory.rs",
+      "prod_lines": 470,
+      "commits_90d": 8,
+      "commits_total": 8,
+      "reason": "Deep already: its interface is Inventory::read and IgnoreList::read (text to model, refusing what does not read, naming where), to_read (the files the effect crate must count and look for), line_count and check (model and what was seen to one Answer). Behind them sit evidence parsing, spans Flux proves, globs and every flaw; its tests go through read and check. Its churn is the inventory format growing in this one home."
     }
   ],
   "kept_spans": [
