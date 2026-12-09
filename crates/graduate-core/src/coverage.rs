@@ -540,6 +540,16 @@ mod tests {
         assert!(why.contains("`commit`"), "{why}");
     }
 
+    /// The record `graduate coverage --help` shows: a finding this replay
+    /// did not assert, its `result` null, is not named as failing.
+    #[test]
+    fn a_finding_not_asserted_is_not_named_failing() {
+        let text = r#"{"kind": "trot-cli.replay", "version": 1, "commit": "<sha>", "verdict": "red", "findings": [{"id": "cart-total", "result": "failed", "commit": "<sha>"}, {"id": "swap-said", "result": null, "commit": null}]}"#;
+        let replay = Replay::read(text).unwrap();
+        assert_eq!(replay.verdict, "red");
+        assert_eq!(replay.failed, vec![String::from("cart-total")]);
+    }
+
     #[test]
     fn declared_items_fail_nothing() {
         let answer = Answer::Coverage {
