@@ -321,14 +321,6 @@ mod tests {
     }
 
     #[test]
-    fn a_config_with_another_key_is_refused_naming_its_line() {
-        let text = format!("{}name = \"x\"\n", demo().config());
-        let fault = Config::read(&text).unwrap_err();
-        assert_eq!(fault.code, Refusal::BadConfig);
-        assert!(fault.message.contains("line 5"), "{}", fault.message);
-    }
-
-    #[test]
     fn a_config_reads_the_catalog_version_the_product_answered() {
         let text = format!("{}\n[catalog]\nversion = 1\n", demo().config());
         assert_eq!(Config::read(&text).map(|c| c.catalog), Ok(Some(1)));
@@ -373,43 +365,23 @@ mod tests {
     }
 
     #[test]
-    fn a_config_with_a_second_inert_list_is_refused_naming_its_line() {
-        let text = format!(
-            "{}[coverage]\ninert = [\"docs/**\"]\ninert = [\"*.md\"]\n",
-            demo().config()
-        );
-        let fault = Config::read(&text).unwrap_err();
-        assert_eq!(fault.code, Refusal::BadConfig);
-        assert!(fault.message.contains("line 7"), "{}", fault.message);
-    }
-
-    #[test]
-    fn a_config_with_a_second_surface_command_is_refused_naming_its_line() {
-        for key in ["server", "app"] {
-            let text = format!(
-                "{}[surface]\n{key} = \"first\"\n{key} = \"second\"\n",
-                demo().config()
-            );
-            let fault = Config::read(&text).unwrap_err();
-            assert_eq!(fault.code, Refusal::BadConfig, "{key}");
-            assert!(fault.message.contains("line 7"), "{key}: {}", fault.message);
-        }
-    }
-
-    #[test]
-    fn a_config_with_a_second_url_or_commit_is_refused_naming_its_line() {
-        for line in [
-            String::from("url = \"https://h/other\""),
-            format!("commit = \"{}\"", "f".repeat(40)),
+    fn a_config_with_another_key_or_one_given_twice_is_refused_naming_its_line() {
+        let twice = |key: &str| format!("{key} = \"first\"\n{key} = \"second\"\n");
+        for (after, line) in [
+            (String::from("name = \"x\"\n"), "line 5"),
+            (String::from("url = \"https://h/other\"\n"), "line 5"),
+            (format!("commit = \"{}\"\n", "f".repeat(40)), "line 5"),
+            (format!("[surface]\n{}", twice("server")), "line 7"),
+            (format!("[surface]\n{}", twice("app")), "line 7"),
+            (
+                String::from("[coverage]\ninert = [\"docs/**\"]\ninert = [\"*.md\"]\n"),
+                "line 7",
+            ),
         ] {
-            let text = format!("{}{line}\n", demo().config());
+            let text = format!("{}{after}", demo().config());
             let fault = Config::read(&text).unwrap_err();
-            assert_eq!(fault.code, Refusal::BadConfig, "{line}");
-            assert!(
-                fault.message.contains("line 5"),
-                "{line}: {}",
-                fault.message
-            );
+            assert_eq!(fault.code, Refusal::BadConfig, "{after}");
+            assert!(fault.message.contains(line), "{after}: {}", fault.message);
         }
     }
 

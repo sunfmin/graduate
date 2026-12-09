@@ -2,8 +2,8 @@
   "suites": {
     "rust": {
       "prod_lines": 3189,
-      "test_lines": 2373,
-      "tests": 100,
+      "test_lines": 2348,
+      "tests": 97,
       "failures": 0,
       "test_seconds": 0.024,
       "covered_lines": 1940,
@@ -119,6 +119,24 @@
       "test": "graduate-core::inventory::tests::lines_count_the_last_line_without_its_newline",
       "hash": "88bc59bb239f7744",
       "reason": "It asserts line_count of five edge inputs (empty, no newline, blank lines); the binary test runs 1% of it and asserts none of these."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::config::tests::a_config_reads_the_commands_of_the_surface",
+      "hash": "0085183091f27429",
+      "reason": "It asserts the server and app commands Config::read reads from [surface]; init's no_demo test asserts the pin init takes or refuses and asserts no surface. No assertion maps, and init's setup has no [surface] to fold in without changing what it checks."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::config::tests::a_demo_splits_at_its_last_at",
+      "hash": "1a1a9aee7b0ca1c2",
+      "reason": "It asserts the url, commit and checkout a spec with an @ in its url splits into, in-process; the binary dry-run test spawns the binary over a git demo with a url holding no @. Deleting it would leave the rule to a slow test that does not check it."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::config::tests::the_config_reads_back_as_the_demo_it_pins",
+      "hash": "57a5ab10619f98e9",
+      "reason": "It asserts the whole Config the text init writes reads back as (no catalog, no surface, no inert): the round trip. The surface test asserts only the surface of another text; folding them would hide whether the round trip or the surface broke."
     }
   ],
   "kept_spans": [
@@ -152,7 +170,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 45,
-      "test_seconds": 3.295
+      "test_seconds": 3.55
     }
   }
 }
