@@ -1,0 +1,27 @@
+{
+  "tree": "c70bdd80886617d50cddb5cef362c2718c1c5e45+d1fba762150c532c",
+  "picker": "codex:01a25b8a-1e93-7032-9cd8-c52839e15bf2:default",
+  "author": "claude-code:c3ab0e4a-1bcf-5de1-b079-90f3042d617e:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/graduate-core/src/config.rs:204:70: replace || with && in url_is_plain",
+        "why": "Combining the last two disallowed-character checks can let malformed URLs through, while the merged config cases use plain URLs and check duplicate-key diagnostics.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/graduate-core/src/config.rs:324: a_config_with_another_key_is_refused_naming_its_line",
+      "crates/graduate-core/src/config.rs:376: a_config_with_a_second_inert_list_is_refused_naming_its_line",
+      "crates/graduate-core/src/config.rs:387: a_config_with_a_second_surface_command_is_refused_naming_its_line",
+      "crates/graduate-core/src/config.rs:400: a_config_with_a_second_url_or_commit_is_refused_naming_its_line",
+      "crates/graduate/tests/binary.rs:51: version_answers_the_release_it_was_built_as",
+      "crates/graduate/tests/binary.rs:977: parity_help_says_how_the_tracker_is_asked_and_what_answer_it_reads",
+      "crates/graduate/tests/binary.rs:996: help_formats_names_the_docfit_ignore_for_the_map_and_init_points_at_it"
+    ]
+  },
+  "added_lines": 3
+}
