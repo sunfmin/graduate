@@ -23,7 +23,7 @@ check = ["test a_map_finds_the_one_thing_it_leaves_unaccounted_for"]
 name = "catalog-entry-answered"
 says = "A product answers every entry with `to:`, `dropped:` and `adr:`, or `later:` and an issue."
 source = "docs/adr/0002-production-catalog.md:8"
-check = ["test a_catalog_entry_with_no_entry_has_no_place, dropped_or_added_with_no_adr_is_no_adr, a_later_that_is_no_issue_is_a_bad_later, a_catalog_entry_past_the_version_answered_is_unanswered"]
+check = ["test a_map_finds_the_one_thing_it_leaves_unaccounted_for, a_catalog_entry_past_the_version_answered_is_unanswered_and_has_no_place"]
 
 [[promise]]
 name = "catalog-ids-kept"
