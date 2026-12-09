@@ -1,12 +1,12 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 3175,
-      "test_lines": 2327,
-      "tests": 99,
+      "prod_lines": 3189,
+      "test_lines": 2373,
+      "tests": 100,
       "failures": 0,
       "test_seconds": 0.024,
-      "covered_lines": 1920,
+      "covered_lines": 1940,
       "uncovered_lines": 11
     }
   },
@@ -23,6 +23,12 @@
       "test": "graduate-core::parity::tests::the_empty_map_init_writes_reads",
       "hash": "42fd40f9fa995add",
       "reason": "It reads the map init writes (init::EMPTY) and asserts it reads as the empty Parity; the_manuals_parity_map_reads reads another text, the manual's example, and asserts only that it reads. The two texts live in different crates, so a merge would hide which one broke."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate::binary::parity_help_s_stand_in_tracker_is_accepted",
+      "hash": "e2b516c3ac67ec54",
+      "reason": "It runs the stand-in tracker parity --help prints and asserts graduate accepts it (every issue open, no finding); the whole-map test runs its own tracker, which must answer product#2 as no issue to find no_issue. Folding the help's stand-in in would change what the whole-map test checks."
     }
   ],
   "kept_spans": [
@@ -55,8 +61,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 62,
-      "test_seconds": 3.282
+      "uncovered_lines": 45,
+      "test_seconds": 3.295
     }
   }
 }
