@@ -173,6 +173,30 @@
       "test": "graduate-core::coverage::tests::declared_items_fail_nothing",
       "hash": "fbfe8cefa64920f2",
       "reason": "It asserts a coverage answer with a declared item exits 0; inventory's exit test asserts the exit codes of an inventory answer, another variant. No assertion maps."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::init::tests::an_empty_product_gets_every_file_and_the_demo",
+      "hash": "b3b103df9bc97574",
+      "reason": "It asserts the plan's writes and fetch for an empty product in-process, and truefit's promise names it as a check; the binary dry-run test spawns the binary over a git demo. Deleting the fast one would leave the rule to a slow test."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::init::tests::fetch_only_writes_nothing_and_fetches_where_the_checkout_is_elsewhere",
+      "hash": "39ff502a152eb828",
+      "reason": "It asserts fetch_only's plan for a checkout at no commit, at another and at the pin, in-process; the binary init test runs 8% of it through a spawned binary and a git demo. Deleting the fast one would leave the rule to a slow test."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::init::tests::a_product_initialised_already_changes_nothing",
+      "hash": "dc78940ceff87a99",
+      "reason": "It asserts a product initialised already plans no change, in-process, and truefit's promises name it as a check; the binary init test spawns the binary over a git demo. Deleting the fast one would leave the rule to a slow test."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::init::tests::a_plan_that_only_fetches_or_only_writes_changes",
+      "hash": "74051f675e98659e",
+      "reason": "It asserts Plan::changes is true for a plan that only fetches and one that only writes; fetch_only's test asserts the plan's fields and never calls changes. No assertion maps."
     }
   ],
   "kept_spans": [
