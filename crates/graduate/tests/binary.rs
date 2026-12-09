@@ -48,16 +48,6 @@ fn doctor_without_git_finds_it_missing_with_its_fix() {
 }
 
 #[test]
-fn version_answers_the_release_it_was_built_as() {
-    let output = Command::new(BINARY).arg("--version").output().unwrap();
-    let version = option_env!("GRADUATE_RELEASE");
-    let version = version.unwrap_or(env!("CARGO_PKG_VERSION"));
-    let said = String::from_utf8(output.stdout).unwrap();
-    let expected = format!("graduate {version}\n");
-    assert_eq!((said, output.status.code()), (expected, Some(0)));
-}
-
-#[test]
 fn an_unknown_argument_is_refused_with_its_fix_and_exits_2() {
     let (answer, code) = run(binary(&["doctor", "--nope"]));
     assert_eq!(code, 2);
@@ -973,27 +963,12 @@ fn next_all_answers_a_task_of_each_gap_and_none_once_all_are_closed() {
     );
 }
 
+/// What `--version` and the help say: the release it was built as; how
+/// `parity` asks the tracker and what answer it reads; and, in a product
+/// that also runs docfit, the `docfit.toml` line that keeps the map's
+/// `later:` refs from its `local_ref`.
 #[test]
-fn parity_help_says_how_the_tracker_is_asked_and_what_answer_it_reads() {
-    let output = binary(&["parity", "--help"])
-        .output()
-        .expect("the binary runs");
-    let help = String::from_utf8(output.stdout).expect("stdout is UTF-8");
-    for said in [
-        "GRADUATE_TRACKER",
-        "issue show <checkout> <n> --brief",
-        r#"{"status": "closed"}"#,
-        r#"{"status": "open"}"#,
-        r#"{"faults": [{"code": "no_issue"}]}"#,
-    ] {
-        assert!(help.contains(said), "parity --help lacks {said}: {help}");
-    }
-}
-
-/// What the help says to run, in a product that also runs docfit: the
-/// `docfit.toml` line that keeps the map's `later:` refs from its `local_ref`.
-#[test]
-fn help_formats_names_the_docfit_ignore_for_the_map_and_init_points_at_it() {
+fn version_and_help_say_the_release_the_tracker_and_the_docfit_ignore() {
     let said = |args: &[&str]| {
         let output = binary(args).output().unwrap();
         assert_eq!(output.status.code(), Some(0), "{args:?}");
@@ -1007,6 +982,22 @@ fn help_formats_names_the_docfit_ignore_for_the_map_and_init_points_at_it() {
     assert!(formats.contains("local_ref"), "{formats}");
     let init = said(&["init", "--help"]);
     assert!(init.contains("docfit"), "{init}");
+    let parity = said(&["parity", "--help"]);
+    for said in [
+        "GRADUATE_TRACKER",
+        "issue show <checkout> <n> --brief",
+        r#"{"status": "closed"}"#,
+        r#"{"status": "open"}"#,
+        r#"{"faults": [{"code": "no_issue"}]}"#,
+    ] {
+        assert!(
+            parity.contains(said),
+            "parity --help lacks {said}: {parity}"
+        );
+    }
+    let release = option_env!("GRADUATE_RELEASE").unwrap_or(env!("CARGO_PKG_VERSION"));
+    let version = said(&["--version"]);
+    assert_eq!(version, format!("graduate {release}\n"), "--version");
 }
 
 /// The stand-in tracker `graduate parity --help` gives, run as it is: an

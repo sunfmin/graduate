@@ -11,19 +11,19 @@ tests = "cargo nextest list --workspace --message-format oneline | sed 's/ /::/'
 name = "every-item-accounted"
 says = "So graduate requires that every item has an account, never that the two sides give the same output."
 source = "docs/adr/0001-demo-to-product.md:9"
-check = ["test a_demo_item_with_no_entry_or_an_empty_to_has_no_place, a_surface_item_no_to_names_and_with_no_entry_has_no_place, a_whole_map_finds_nothing_and_counts_each_side"]
+check = ["test a_map_finds_the_one_thing_it_leaves_unaccounted_for, a_whole_map_finds_nothing_and_counts_each_side_and_its_places"]
 
 [[promise]]
 name = "one-place-each"
 says = "Every item, the surface's included, has exactly one place in the parity map."
 source = "docs/adr/0001-demo-to-product.md:12"
-check = ["test a_demo_item_with_no_entry_or_an_empty_to_has_no_place, a_surface_item_no_to_names_and_with_no_entry_has_no_place, an_entry_with_two_places_has_two_places, a_surface_item_named_and_with_an_entry_has_two_places"]
+check = ["test a_map_finds_the_one_thing_it_leaves_unaccounted_for"]
 
 [[promise]]
 name = "catalog-entry-answered"
 says = "A product answers every entry with `to:`, `dropped:` and `adr:`, or `later:` and an issue."
 source = "docs/adr/0002-production-catalog.md:8"
-check = ["test a_catalog_entry_with_no_entry_has_no_place, dropped_or_added_with_no_adr_is_no_adr, a_later_that_is_no_issue_is_a_bad_later, a_catalog_entry_past_the_version_answered_is_unanswered"]
+check = ["test a_map_finds_the_one_thing_it_leaves_unaccounted_for, a_catalog_entry_past_the_version_answered_is_unanswered_and_has_no_place"]
 
 [[promise]]
 name = "catalog-ids-kept"

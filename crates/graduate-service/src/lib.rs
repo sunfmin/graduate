@@ -228,3 +228,52 @@ pub(crate) fn io_fault(path: &Path, error: &io::Error) -> Fault {
         fix: String::from("make the path readable and writable, then run the command again"),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The one fault `handle` refuses `request` with.
+    fn refusal(request: Request) -> Fault {
+        match handle(request) {
+            Answer::Refused { mut faults, .. } if faults.len() == 1 => faults.remove(0),
+            other => panic!("not refused with one fault: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_dir_that_is_a_file_is_no_product() {
+        let file = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml");
+        let fault = refusal(Request::InventoryCheck {
+            dir: String::from(file),
+        });
+        assert_eq!(fault.code, Refusal::NoProduct, "{fault:?}");
+        assert!(fault.message.contains(file), "{fault:?}");
+        assert!(fault.fix.contains("--dir"), "{fault:?}");
+    }
+
+    #[test]
+    fn a_product_whose_demo_is_not_checked_out_at_its_pin_is_not_initialised() {
+        let commit = "0123456789abcdef0123456789abcdef01234567";
+        let dir = std::env::temp_dir().join(format!(
+            "graduate-service-test-{}-unfetched",
+            std::process::id()
+        ));
+        let demo = Demo::parse(&format!("https://example.com/demo.git@{commit}")).unwrap();
+        write_whole(&dir.join(config::CONFIG), &demo.config()).unwrap();
+        for (path, text) in init::EMPTY {
+            write_whole(&dir.join(path), text).unwrap();
+        }
+        let fault = refusal(Request::InventoryCheck {
+            dir: dir.display().to_string(),
+        });
+        fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(fault.code, Refusal::NotInitialised, "{fault:?}");
+        assert!(
+            fault
+                .message
+                .contains(&format!("not checked out at {commit}")),
+            "{fault:?}"
+        );
+    }
+}
