@@ -270,7 +270,9 @@ mod tests {
         fs::remove_dir_all(&dir).unwrap();
         assert_eq!(fault.code, Refusal::NotInitialised, "{fault:?}");
         assert!(
-            fault.message.contains(&format!("not checked out at {commit}")),
+            fault
+                .message
+                .contains(&format!("not checked out at {commit}")),
             "{fault:?}"
         );
     }
