@@ -86,6 +86,7 @@ enum Command {
     /// - A demo that has no such commit is refused before anything is written.
     /// - A `{const:CONFIG}` that pins another demo or commit is refused: to move the pin, edit that file.
     /// - `--dry-run` decides from the files alone: it neither clones nor checks that the commit exists.
+    /// - It answers no `undo`: everything it writes is uncommitted in the product's git, which takes it back (`git status`, then `git clean` or `git checkout`), and `.work/` is fetched again whenever it is missing. `agent-cli.toml` declares this as a departure from agent-cli's `state` rule, decided in `docs/adr/0003-init-is-undone-by-git.md`.
     /// - In a product that runs docfit, `{const:PARITY}`'s `later:` refs are red under its `local_ref`: ignore the map in `docfit.toml`, as [the files](help:formats) show.
     #[command(next_help_heading = "Run by the agent", verbatim_doc_comment)]
     Init {
@@ -173,6 +174,17 @@ enum Command {
     /// It exits 0 whatever it finds: a declared item fails nothing. The codes of what an item lacks:
     ///
     /// {table:coverage_lack}
+    ///
+    /// ## What it reads of a replay
+    ///
+    /// Of `{const:REPLAY}` it reads only `kind` (`trot-cli.replay`), `version` (`1`), `commit`, `verdict` and, of each of `findings`, its `id`, `result` and `commit`; anything else, as `pictures` or a finding's `red`, it passes over. A record of another kind or version, or without a string `commit` or `verdict`, a list `findings`, or a string `id` on each finding, is refused (`bad_ledger`), naming what is missing; a finding's `result` and `commit` may be null or absent.
+    ///
+    /// ```json
+    /// {"kind": "trot-cli.replay", "version": 1, "commit": "<sha>", "verdict": "red", "findings": [{"id": "cart-total", "result": "failed", "commit": "<sha>"}, {"id": "swap-said", "result": null, "commit": null}]}
+    /// ```
+    ///
+    /// - `verdict` alone decides: `green` passes, any other verdict is the lack `red`, whatever the findings say.
+    /// - A finding is named as failing only where its `result` is `failed` and its `commit` is the replay's own: one this replay did not assert, with `result` null or kept from an earlier replay on another commit, is not named. So a `cutoff` replay may be red naming none.
     ///
     /// ## What trips you up
     ///
