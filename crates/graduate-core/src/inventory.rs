@@ -88,7 +88,7 @@ pub struct Found {
 }
 
 /// One citation of an item's evidence.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum Evidence {
     /// A file of the demo, whole.
     File(String),
@@ -172,16 +172,6 @@ impl Span {
     }
 }
 
-impl Clone for Span {
-    // Written out: Flux cannot check a derive on a struct with an invariant.
-    fn clone(&self) -> Span {
-        Span {
-            from: self.from,
-            to: self.to,
-        }
-    }
-}
-
 impl std::fmt::Display for Span {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}-{}", self.from, self.to)
@@ -189,14 +179,14 @@ impl std::fmt::Display for Span {
 }
 
 /// One item of the inventory, as it reads.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct Item {
     pub id: String,
     pub evidence: Vec<Evidence>,
 }
 
 /// The inventory, `graduate/inventory/demo.yaml`, as it reads.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct Inventory {
     pub items: Vec<Item>,
 }
