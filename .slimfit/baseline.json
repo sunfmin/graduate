@@ -29,6 +29,96 @@
       "test": "graduate::binary::parity_help_s_stand_in_tracker_is_accepted",
       "hash": "e2b516c3ac67ec54",
       "reason": "It runs the stand-in tracker parity --help prints and asserts graduate accepts it (every issue open, no finding); the whole-map test runs its own tracker, which must answer product#2 as no issue to find no_issue. Folding the help's stand-in in would change what the whole-map test checks."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::inventory::tests::a_glob_that_matches_nothing_is_an_empty_glob",
+      "hash": "e64e97985bde3194",
+      "reason": "It asserts EmptyGlob and the counts [1,2,0] for a glob matching nothing; a_glob_with_no_why_is_no_why asserts NoWhy on another ignore list. No assertion maps; each test is one flaw's case, named for it; a table over them would stop at its first failing row and name one test for all, hiding which flaw broke"
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::inventory::tests::a_line_0_or_a_range_backwards_is_a_bad_line",
+      "hash": "c33a4bf34592bb83",
+      "reason": "It asserts BadLine for line 0, a backwards range and '-', the cites that do not read (BadLines); lines_past_the_last_are_a_bad_line cites lines that read but end past the file. Different paths to one flaw; no assertion maps; each test is one flaw's case, named for it; a table over them would stop at its first failing row and name one test for all, hiding which flaw broke"
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::inventory::tests::a_second_item_of_one_id_is_a_duplicate_id",
+      "hash": "c8df46a47454d3e1",
+      "reason": "It asserts DuplicateId; a_file_the_demo_lacks_is_no_file asserts NoFile. No assertion maps; each test is one flaw's case, named for it; a table over them would stop at its first failing row and name one test for all, hiding which flaw broke"
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::inventory::tests::an_item_with_no_evidence_is_no_evidence",
+      "hash": "c03590365b3fdbc2",
+      "reason": "It asserts NoEvidence for a missing and an empty evidence list; an_id_of_no_known_kind_is_an_unknown_kind asserts UnknownKind. No assertion maps; each test is one flaw's case, named for it; a table over them would stop at its first failing row and name one test for all, hiding which flaw broke"
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::inventory::tests::an_id_of_no_known_kind_is_an_unknown_kind",
+      "hash": "4fdad3f0ae900eed",
+      "reason": "It asserts UnknownKind for four ids; a_file_neither_cited_nor_ignored_is_uncovered asserts Uncovered. No assertion maps; each test is one flaw's case, named for it; a table over them would stop at its first failing row and name one test for all, hiding which flaw broke"
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::inventory::tests::a_file_neither_cited_nor_ignored_is_uncovered",
+      "hash": "d4a443b488f8d8e6",
+      "reason": "It asserts the Uncovered finding and counts [1,1,1] of the pure check; the binary report test asserts the report page's numbers through a real demo checkout and spawns the binary, so it cannot take over a pure check's case and folding the other way would make a fast test slow."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::inventory::tests::a_glob_that_does_not_parse_is_a_bad_glob",
+      "hash": "0b4ea06231c6f937",
+      "reason": "It asserts BadGlob; a_file_neither_cited_nor_ignored_is_uncovered asserts Uncovered. No assertion maps; each test is one flaw's case, named for it; a table over them would stop at its first failing row and name one test for all, hiding which flaw broke"
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::inventory::tests::a_kind_is_the_part_of_the_id_before_its_slash",
+      "hash": "26216b5b6d640554",
+      "reason": "It asserts Kind::of on ids with two slashes and of the kinds integration and data, which no check_yaml fixture names; 4% of it is run by the other test and none of its assertions is there."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::inventory::tests::a_glob_with_no_why_is_no_why",
+      "hash": "ac22540cf79ab31c",
+      "reason": "It asserts NoWhy for a missing and a blank why; a_glob_that_does_not_parse_is_a_bad_glob asserts BadGlob. No assertion maps; each test is one flaw's case, named for it; a table over them would stop at its first failing row and name one test for all, hiding which flaw broke"
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::inventory::tests::a_star_stays_within_a_directory",
+      "hash": "f9cd2513be85ce8f",
+      "reason": "It asserts that '*.swift' leaves b/c.swift Uncovered with counts [0,2,1], the glob's directory rule; the other test asserts a file no glob names. No assertion maps; each test is one flaw's case, named for it; a table over them would stop at its first failing row and name one test for all, hiding which flaw broke"
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::inventory::tests::a_whole_inventory_finds_nothing_and_counts_each_file",
+      "hash": "cb40a9caa7009ae2",
+      "reason": "It asserts the pure check finds nothing and counts [1,2,0] with a trot cite; the binary test checks the same through a spawned binary and a real git demo. Deleting the fast one would leave the rule to a slow test only."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::inventory::tests::only_trot_paths_inside_the_ledger_are_read",
+      "hash": "bbbf27299422b911",
+      "reason": "It asserts which trot paths to_read lists (only those inside the ledger); a_trot_file_the_ledger_lacks_is_no_trot asserts the NoTrot finding of check. Different functions' outcomes; no assertion maps; each test is one flaw's case, named for it; a table over them would stop at its first failing row and name one test for all, hiding which flaw broke"
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::inventory::tests::findings_with_findings_exit_1_and_without_exit_0",
+      "hash": "4140d8fc7a3189f7",
+      "reason": "It asserts the exit codes 0 and 1 of Answer::Inventory in-process; the binary test spawns the binary over a git demo. Deleting the fast one would leave the rule to a slow test only."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::inventory::tests::lines_past_the_last_are_a_bad_line",
+      "hash": "6da835f5642e0042",
+      "reason": "It asserts BadLine and counts for a range past the file's last line in the pure check; the binary test spawns the binary over a git demo. Deleting the fast one would leave the rule to a slow test only."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::inventory::tests::lines_count_the_last_line_without_its_newline",
+      "hash": "88bc59bb239f7744",
+      "reason": "It asserts line_count of five edge inputs (empty, no newline, blank lines); the binary test runs 1% of it and asserts none of these."
     }
   ],
   "kept_spans": [
