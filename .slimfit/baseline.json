@@ -34,6 +34,15 @@
       "function": "check_inventory (closure)",
       "hash": "9f81197aa26ca332",
       "reason": "git_fault: the refusal when git cannot list or read the demo's checkout at its commit. Reaching it takes a real git checkout at the pinned commit whose ls-tree or cat-file then fails, so only spawned git reaches it; a fast test could not assert it"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/graduate-service/src/lib.rs",
+      "start": 172,
+      "end": 177,
+      "function": "fetch (closure)",
+      "hash": "02d9563613397664",
+      "reason": "fetch's demo_unreachable refusal: it runs only when a real `git clone` of the demo's URL fails, so only spawned git reaches it; a fast test could not assert it"
     }
   ],
   "kept_levels": [
