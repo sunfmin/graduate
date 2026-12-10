@@ -2,8 +2,8 @@
   "suites": {
     "rust": {
       "prod_lines": 3189,
-      "test_lines": 2389,
-      "tests": 97,
+      "test_lines": 2386,
+      "tests": 96,
       "failures": 0,
       "test_seconds": 0.024,
       "covered_lines": 1946,
@@ -209,6 +209,12 @@
       "test": "graduate::tests::the_manuals_parity_map_reads",
       "hash": "1af1952d974a3331",
       "reason": "It holds the manual's example parity map to the reader; next --all reads a map the test writes itself, never the manual's, so none of its assertions maps."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::next::tests::uncovered_files_group_by_directory",
+      "hash": "61394b564ea0637e",
+      "reason": "It groups files of two directories, the top one named ./, each with its count; next --all's product has one uncovered file under ui/, so neither the grouping nor ./ maps onto its assertions."
     }
   ],
   "kept_files": [
@@ -277,7 +283,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 39,
-      "test_seconds": 4.277
+      "test_seconds": 3.768
     }
   }
 }
