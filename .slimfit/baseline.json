@@ -203,6 +203,12 @@
       "test": "graduate::binary::parity_of_a_whole_map_exits_0_and_finds_a_closed_later_and_a_stale_to_exiting_1",
       "hash": "a6836f16939e1856",
       "reason": "Only its first two assertions (exit 0, no findings) map onto the help stand-in test; its counts of each side and its second half (a closed later, a stale to) do not, and they need the scripted tracker that answers issue 2 missing, where the stand-in answers every issue open: folding one into the other changes what the other checks."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate::tests::the_manuals_parity_map_reads",
+      "hash": "1af1952d974a3331",
+      "reason": "It holds the manual's example parity map to the reader; next --all reads a map the test writes itself, never the manual's, so none of its assertions maps."
     }
   ],
   "kept_files": [
