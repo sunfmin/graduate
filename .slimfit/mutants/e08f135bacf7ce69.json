@@ -1,0 +1,44 @@
+{
+  "tree": "7aa8c8b53da91d659b8127bd46f76a21f1d02239+d1fba762150c532c",
+  "picker": "codex:01a260ba-7ef0-7ec2-9550-38a067ee4917:default",
+  "author": "claude-code:fba3f222-d969-52dc-8693-be827b9b3f39:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/graduate-core/src/config.rs:150:41: replace match guard surface.app.is_none() with true in Config::read",
+        "why": "The merged refusal cases show duplicate demo and coverage keys, but never explicitly check that a second surface app is refused.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-core/src/config.rs:204:70: replace || with && in url_is_plain",
+        "why": "The URL fixtures shown never isolate the final forbidden character, so the tests may miss that it becomes permissible on its own.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-core/src/parity.rs:422:9: replace Places::items -> usize with 1",
+        "why": "A fixed count of one can pass singleton fixtures, and the new service test checks the surface count and the I/O refusal without checking the parity item total.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/graduate-core/src/report.rs:204:8: delete ! in html",
+        "why": "The merged test checks selected fragments from one account, so reversing the section guard could leave its assertions passing while changing when the section appears.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/graduate-core/src/config.rs:346: a_config_reads_the_inert_globs_and_refuses_one_that_does_not_parse",
+      "crates/graduate-core/src/config.rs:368: a_config_with_another_key_or_one_given_twice_is_refused_naming_its_line",
+      "crates/graduate-core/src/next.rs:297: no_task_answers_nothing_to_do",
+      "crates/graduate-core/src/report.rs:319: the_report_counts_the_inventory_by_kind_and_takes_the_checks_numbers",
+      "crates/graduate-core/src/report.rs:336: each_bar_draws_its_parts_as_wide_as_their_counts_with_a_legend",
+      "crates/graduate-core/src/report.rs:349: the_page_escapes_what_it_shows"
+    ]
+  },
+  "added_lines": 0
+}
