@@ -257,6 +257,14 @@
       "commits_90d": 16,
       "commits_total": 16,
       "reason": "Its interface is one function, handle(Request) -> Answer, over every command; parity, coverage and report already sit in modules of their own, and what stays is init and inventory check's effects and the reads, writes and refusals every module shares. Its churn is commands added behind that one function, not a leaking interface."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/graduate-core/src/coverage.rs",
+      "prod_lines": 261,
+      "commits_90d": 8,
+      "commits_total": 8,
+      "reason": "Deep already: to_read and check (with Replay::read) are its whole interface, hiding the flow and screen rules, inert paths and replay age behind them; its tests go through check, and the rest of the crate uses only its answer types."
     }
   ],
   "kept_spans": [
