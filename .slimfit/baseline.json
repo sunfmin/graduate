@@ -243,6 +243,15 @@
       "function": "fetch (closure)",
       "hash": "02d9563613397664",
       "reason": "fetch's demo_unreachable refusal: it runs only when a real `git clone` of the demo's URL fails, so only spawned git reaches it; a fast test could not assert it"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/graduate-service/src/parity.rs",
+      "start": 98,
+      "end": 99,
+      "function": "surface (closure)",
+      "hash": "5417cc9033219143",
+      "reason": "Reached only after a [surface] command the product names has run and printed an answer: a real process, so a fast in-process test can only run the closure, not reach it; the refusal it builds is unreadable()'s, which the binary test of a failing server command asserts."
     }
   ],
   "kept_levels": [
