@@ -249,6 +249,14 @@
       "commits_90d": 18,
       "commits_total": 18,
       "reason": "The binary's one entry is main(args): it parses, carries a Request to handle and prints the Answer. Most of its lines and churn are the manual (the clap tree's doc comments, help's tables and constants), which agent-cli keeps beside the commands it describes; splitting it would spread one concept, the manual, over modules without hiding anything."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/graduate-service/src/lib.rs",
+      "prod_lines": 194,
+      "commits_90d": 16,
+      "commits_total": 16,
+      "reason": "Its interface is one function, handle(Request) -> Answer, over every command; parity, coverage and report already sit in modules of their own, and what stays is init and inventory check's effects and the reads, writes and refusals every module shares. Its churn is commands added behind that one function, not a leaking interface."
     }
   ],
   "kept_spans": [
