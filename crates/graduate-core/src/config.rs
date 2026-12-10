@@ -386,6 +386,23 @@ mod tests {
     }
 
     #[test]
+    fn a_config_without_its_url_or_commit_is_refused_naming_what_it_lacks() {
+        for text in [
+            format!("[demo]\ncommit = \"{COMMIT}\"\n"),
+            String::from("[demo]\nurl = \"https://h/demo\"\n"),
+            String::new(),
+        ] {
+            let fault = Config::read(&text).unwrap_err();
+            assert_eq!(fault.code, Refusal::BadConfig, "{text}");
+            assert!(
+                fault.message.contains("lacks `url` or `commit`"),
+                "{text}: {}",
+                fault.message
+            );
+        }
+    }
+
+    #[test]
     fn an_empty_or_unplain_url_is_refused_beside_a_full_commit() {
         for url in [
             "",
