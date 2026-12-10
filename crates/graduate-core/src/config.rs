@@ -343,7 +343,7 @@ mod tests {
     }
 
     #[test]
-    fn a_config_reads_the_inert_globs_and_refuses_one_that_does_not_parse() {
+    fn a_config_reads_the_inert_globs_and_refuses_what_it_does_not_read_saying_where_or_why() {
         let text = format!(
             "{}[coverage]\ninert = [\"docs/**\", \"*.md\"]\n",
             demo().config()
@@ -352,22 +352,9 @@ mod tests {
             Config::read(&text).map(|c| c.inert),
             Ok(vec![String::from("docs/**"), String::from("*.md")])
         );
-        for (value, says) in [
-            ("\"docs/**\"", "list"),
-            ("[docs]", "list"),
-            ("[\"a[\"]", "does not parse"),
-        ] {
-            let text = format!("{}[coverage]\ninert = {value}\n", demo().config());
-            let fault = Config::read(&text).unwrap_err();
-            assert_eq!(fault.code, Refusal::BadConfig, "{value}");
-            assert!(fault.message.contains(says), "{value}: {}", fault.message);
-        }
-    }
-
-    #[test]
-    fn a_config_with_another_key_or_one_given_twice_is_refused_naming_its_line() {
         let twice = |key: &str| format!("{key} = \"first\"\n{key} = \"second\"\n");
-        for (after, line) in [
+        let inert = |value: &str| format!("[coverage]\ninert = {value}\n");
+        for (after, says) in [
             (String::from("name = \"x\"\n"), "line 5"),
             (String::from("url = \"https://h/other\"\n"), "line 5"),
             (format!("commit = \"{}\"\n", "f".repeat(40)), "line 5"),
@@ -377,11 +364,14 @@ mod tests {
                 String::from("[coverage]\ninert = [\"docs/**\"]\ninert = [\"*.md\"]\n"),
                 "line 7",
             ),
+            (inert("\"docs/**\""), "list"),
+            (inert("[docs]"), "list"),
+            (inert("[\"a[\"]"), "does not parse"),
         ] {
             let text = format!("{}{after}", demo().config());
             let fault = Config::read(&text).unwrap_err();
             assert_eq!(fault.code, Refusal::BadConfig, "{after}");
-            assert!(fault.message.contains(line), "{after}: {}", fault.message);
+            assert!(fault.message.contains(says), "{after}: {}", fault.message);
         }
     }
 
