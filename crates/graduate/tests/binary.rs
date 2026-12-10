@@ -954,6 +954,11 @@ fn next_all_answers_a_task_of_each_gap_and_none_once_all_are_closed() {
         (serde_json::json!([]), 0),
         "{answer}"
     );
+    assert_eq!(
+        answer["counts"],
+        serde_json::json!({"uncovered": 0, "unplaced": 0, "declared": 0, "closed-later": 0}),
+        "no task counts none of any kind"
+    );
     assert!(
         answer["next"]
             .as_str()

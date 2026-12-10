@@ -292,13 +292,4 @@ mod tests {
         let files: Vec<_> = declared(&[flow]).into_iter().map(|t| t.files).collect();
         assert_eq!(files, [vec![format!("{FLOWS}/plan/"), PARITY.to_owned()]]);
     }
-
-    #[test]
-    fn no_task_answers_nothing_to_do() {
-        let Answer::NextAll { tasks, counts, .. } = answer(Vec::new(), true, String::new()) else {
-            panic!("not next --all's answer");
-        };
-        assert!(tasks.is_empty());
-        assert_eq!(counts.values().sum::<usize>(), 0);
-    }
 }

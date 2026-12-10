@@ -316,11 +316,15 @@ mod tests {
     }
 
     #[test]
-    fn the_report_counts_the_inventory_by_kind_and_takes_the_checks_numbers() {
-        let report = report(&account());
+    fn the_report_counts_the_checks_and_its_page_draws_each_bar_escaping_what_it_shows() {
+        let mut account = account();
+        account.demo =
+            Demo::parse("https://h/<d>@0123456789abcdef0123456789abcdef01234567").unwrap();
+        let report = report(&account);
         assert_eq!(
             report.kinds,
-            BTreeMap::from([(String::from("flow"), 1), (String::from("screen"), 1)])
+            BTreeMap::from([(String::from("flow"), 1), (String::from("screen"), 1)]),
+            "the inventory by kind"
         );
         assert_eq!(
             (
@@ -328,14 +332,12 @@ mod tests {
                 report.coverage.verified,
                 report.catalog_version
             ),
-            (3, 1, 1)
+            (3, 1, 1),
+            "the checks' numbers"
         );
-    }
-
-    #[test]
-    fn each_bar_draws_its_parts_as_wide_as_their_counts_with_a_legend() {
-        let account = account();
-        let page = html(&report(&account), &account);
+        let page = html(&report, &account);
+        assert!(page.starts_with("<!DOCTYPE html>"), "{page}");
+        assert!(page.contains("https://h/&lt;d&gt;"), "unescaped: {page}");
         for shown in [
             "<span class=\"covered\" style=\"flex-grow: 3\"></span>",
             "<span class=\"ignored\">ignored 2</span>",
@@ -343,16 +345,6 @@ mod tests {
         ] {
             assert!(page.contains(shown), "{shown} missing from {page}");
         }
-    }
-
-    #[test]
-    fn the_page_escapes_what_it_shows() {
-        let mut account = account();
-        account.demo =
-            Demo::parse("https://h/<d>@0123456789abcdef0123456789abcdef01234567").unwrap();
-        let page = html(&report(&account), &account);
-        assert!(page.contains("https://h/&lt;d&gt;"), "{page}");
-        assert!(page.starts_with("<!DOCTYPE html>"));
     }
 
     #[test]

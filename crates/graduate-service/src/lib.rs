@@ -276,4 +276,36 @@ mod tests {
             "{fault:?}"
         );
     }
+
+    #[test]
+    fn parity_reads_no_flows_where_the_product_has_none_and_refuses_flows_it_cannot_list() {
+        let commit = "0123456789abcdef0123456789abcdef01234567";
+        let dir = std::env::temp_dir().join(format!(
+            "graduate-service-test-{}-flows",
+            std::process::id()
+        ));
+        let demo = Demo::parse(&format!("https://example.com/demo.git@{commit}")).unwrap();
+        write_whole(&dir.join(config::CONFIG), &demo.config()).unwrap();
+        for (path, text) in init::EMPTY {
+            write_whole(&dir.join(path), text).unwrap();
+        }
+        let parity = || {
+            handle(Request::Parity {
+                dir: dir.display().to_string(),
+            })
+        };
+        let none = parity();
+        write_whole(&dir.join(graduate_core::surface::FLOWS), "not a directory").unwrap();
+        let unlistable = parity();
+        fs::remove_dir_all(&dir).unwrap();
+        assert!(
+            matches!(none, Answer::Parity { surface: 0, .. }),
+            "{none:?}"
+        );
+        let Answer::Refused { faults, .. } = unlistable else {
+            panic!("not refused: {unlistable:?}");
+        };
+        assert_eq!(faults[0].code, Refusal::Io, "{faults:?}");
+        assert!(faults[0].message.contains("qa/flows"), "{faults:?}");
+    }
 }

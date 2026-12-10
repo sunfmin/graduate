@@ -2,11 +2,11 @@
   "suites": {
     "rust": {
       "prod_lines": 3189,
-      "test_lines": 2348,
-      "tests": 97,
+      "test_lines": 2377,
+      "tests": 95,
       "failures": 0,
       "test_seconds": 0.024,
-      "covered_lines": 1940,
+      "covered_lines": 1946,
       "uncovered_lines": 11
     }
   },
@@ -197,6 +197,24 @@
       "test": "graduate-core::init::tests::a_plan_that_only_fetches_or_only_writes_changes",
       "hash": "74051f675e98659e",
       "reason": "It asserts Plan::changes is true for a plan that only fetches and one that only writes; fetch_only's test asserts the plan's fields and never calls changes. No assertion maps."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate::binary::parity_of_a_whole_map_exits_0_and_finds_a_closed_later_and_a_stale_to_exiting_1",
+      "hash": "a6836f16939e1856",
+      "reason": "Only its first two assertions (exit 0, no findings) map onto the help stand-in test; its counts of each side and its second half (a closed later, a stale to) do not, and they need the scripted tracker that answers issue 2 missing, where the stand-in answers every issue open: folding one into the other changes what the other checks."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate::tests::the_manuals_parity_map_reads",
+      "hash": "1af1952d974a3331",
+      "reason": "It holds the manual's example parity map to the reader; next --all reads a map the test writes itself, never the manual's, so none of its assertions maps."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::next::tests::uncovered_files_group_by_directory",
+      "hash": "61394b564ea0637e",
+      "reason": "It groups files of two directories, the top one named ./, each with its count; next --all's product has one uncovered file under ui/, so neither the grouping nor ./ maps onto its assertions."
     }
   ],
   "kept_files": [
@@ -223,6 +241,30 @@
       "commits_90d": 8,
       "commits_total": 8,
       "reason": "Deep already: its interface is Inventory::read and IgnoreList::read (text to model, refusing what does not read, naming where), to_read (the files the effect crate must count and look for), line_count and check (model and what was seen to one Answer). Behind them sit evidence parsing, spans Flux proves, globs and every flaw; its tests go through read and check. Its churn is the inventory format growing in this one home."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/graduate/src/lib.rs",
+      "prod_lines": 185,
+      "commits_90d": 18,
+      "commits_total": 18,
+      "reason": "The binary's one entry is main(args): it parses, carries a Request to handle and prints the Answer. Most of its lines and churn are the manual (the clap tree's doc comments, help's tables and constants), which agent-cli keeps beside the commands it describes; splitting it would spread one concept, the manual, over modules without hiding anything."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/graduate-service/src/lib.rs",
+      "prod_lines": 194,
+      "commits_90d": 16,
+      "commits_total": 16,
+      "reason": "Its interface is one function, handle(Request) -> Answer, over every command; parity, coverage and report already sit in modules of their own, and what stays is init and inventory check's effects and the reads, writes and refusals every module shares. Its churn is commands added behind that one function, not a leaking interface."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/graduate-core/src/coverage.rs",
+      "prod_lines": 261,
+      "commits_90d": 8,
+      "commits_total": 8,
+      "reason": "Deep already: to_read and check (with Replay::read) are its whole interface, hiding the flow and screen rules, inert paths and replay age behind them; its tests go through check, and the rest of the crate uses only its answer types."
     }
   ],
   "kept_spans": [
@@ -243,6 +285,15 @@
       "function": "fetch (closure)",
       "hash": "02d9563613397664",
       "reason": "fetch's demo_unreachable refusal: it runs only when a real `git clone` of the demo's URL fails, so only spawned git reaches it; a fast test could not assert it"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/graduate-service/src/parity.rs",
+      "start": 98,
+      "end": 99,
+      "function": "surface (closure)",
+      "hash": "5417cc9033219143",
+      "reason": "Reached only after a [surface] command the product names has run and printed an answer: a real process, so a fast in-process test can only run the closure, not reach it; the refusal it builds is unreadable()'s, which the binary test of a failing server command asserts."
     }
   ],
   "kept_levels": [
@@ -255,8 +306,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 45,
-      "test_seconds": 3.36
+      "uncovered_lines": 39,
+      "test_seconds": 5.093
     }
   }
 }
