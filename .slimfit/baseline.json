@@ -297,6 +297,14 @@
       "commits_90d": 7,
       "commits_total": 7,
       "reason": "Already deep: Config::read and Demo::parse are the whole interface, one strict reader of graduate.toml refusing with the line, and Commit makes a short or branch pin unrepresentable; its helpers are private, and no test reaches past the interface."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/graduate-core/src/report.rs",
+      "prod_lines": 234,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "Already deep: report() and html() are the interface, the one place that turns the three checks' answers into numbers and the page; Account is the shared input report and next both derive from, and bar and escape stay private."
     }
   ],
   "kept_spans": [
