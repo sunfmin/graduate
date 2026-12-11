@@ -215,6 +215,30 @@
       "test": "graduate-core::next::tests::uncovered_files_group_by_directory",
       "hash": "61394b564ea0637e",
       "reason": "It groups files of two directories, the top one named ./, each with its count; next --all's product has one uncovered file under ui/, so neither the grouping nor ./ maps onto its assertions."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::parity::tests::a_whole_map_finds_nothing_and_counts_each_side_and_its_places",
+      "hash": "c0dadcc0720d87a6",
+      "reason": "Its assertions (no finding on the whole map, each side's item count, each side's places, an empty to: as no place) have none in a_catalog_entry_past_the_version_answered_is_unanswered_and_has_no_place, which checks only the unanswered catalog; folding them would put two behaviours under one name, and the merge would save 0.004s."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::coverage::tests::a_finding_not_asserted_is_not_named_failing",
+      "hash": "cb59ee230f9639b5",
+      "reason": "It reads the record graduate coverage --help shows, a finding with a null result, and asserts it is not named failing; the replay records of a_flow_whose_last_replay_is_not_green_is_red_naming_what_failed hold no null result, so its assertion maps to none there, and folding the null finding into that record would change what its cutoff case checks."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::init::tests::no_demo_takes_the_pin_or_is_refused_without_one",
+      "hash": "8423bb308a4f537e",
+      "reason": "It asserts init's pinned(): the pin read back from the config, and the NotInitialised refusal with its --demo fix when there is none; a_config_reads_the_commands_of_the_surface in config.rs asserts only the [surface] commands read, so no assertion maps, and the two belong to different modules."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::report::tests::the_report_counts_the_checks_and_its_page_draws_each_bar_escaping_what_it_shows",
+      "hash": "51ed1c9fb204a84d",
+      "reason": "Its assertions (the inventory by kind, the checks' numbers, the doctype, the escaped demo URL, each bar) have none in a_declared_item_shows_its_lacks_escaped, which checks only the declared list; the setups conflict: that test sets verified to 0, which would break this one's verified bar."
     }
   ],
   "kept_files": [
@@ -265,6 +289,30 @@
       "commits_90d": 8,
       "commits_total": 8,
       "reason": "Deep already: to_read and check (with Replay::read) are its whole interface, hiding the flow and screen rules, inert paths and replay age behind them; its tests go through check, and the rest of the crate uses only its answer types."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/graduate-core/src/config.rs",
+      "prod_lines": 211,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "Already deep: Config::read and Demo::parse are the whole interface, one strict reader of graduate.toml refusing with the line, and Commit makes a short or branch pin unrepresentable; its helpers are private, and no test reaches past the interface."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/graduate-core/src/report.rs",
+      "prod_lines": 234,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "Already deep: report() and html() are the interface, the one place that turns the three checks' answers into numbers and the page; Account is the shared input report and next both derive from, and bar and escape stay private."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/graduate-service/src/parity.rs",
+      "prod_lines": 168,
+      "commits_90d": 8,
+      "commits_total": 8,
+      "reason": "Already a thin effect layer as agent-cli asks: read() gathers what parity needs (config, inventory, map, surface, ADRs, tracker states) and Read::check asks the pure crate; surface() is shared with coverage and report, and run/ask/said are private."
     }
   ],
   "kept_spans": [
