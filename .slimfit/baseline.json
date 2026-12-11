@@ -289,6 +289,14 @@
       "commits_90d": 8,
       "commits_total": 8,
       "reason": "Deep already: to_read and check (with Replay::read) are its whole interface, hiding the flow and screen rules, inert paths and replay age behind them; its tests go through check, and the rest of the crate uses only its answer types."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/graduate-core/src/config.rs",
+      "prod_lines": 211,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "Already deep: Config::read and Demo::parse are the whole interface, one strict reader of graduate.toml refusing with the line, and Commit makes a short or branch pin unrepresentable; its helpers are private, and no test reaches past the interface."
     }
   ],
   "kept_spans": [
