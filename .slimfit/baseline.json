@@ -305,6 +305,14 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "Already deep: report() and html() are the interface, the one place that turns the three checks' answers into numbers and the page; Account is the shared input report and next both derive from, and bar and escape stay private."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/graduate-service/src/parity.rs",
+      "prod_lines": 168,
+      "commits_90d": 8,
+      "commits_total": 8,
+      "reason": "Already a thin effect layer as agent-cli asks: read() gathers what parity needs (config, inventory, map, surface, ADRs, tracker states) and Read::check asks the pure crate; surface() is shared with coverage and report, and run/ask/said are private."
     }
   ],
   "kept_spans": [
