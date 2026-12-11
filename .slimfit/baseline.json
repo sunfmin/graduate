@@ -233,6 +233,12 @@
       "test": "graduate-core::init::tests::no_demo_takes_the_pin_or_is_refused_without_one",
       "hash": "8423bb308a4f537e",
       "reason": "It asserts init's pinned(): the pin read back from the config, and the NotInitialised refusal with its --demo fix when there is none; a_config_reads_the_commands_of_the_surface in config.rs asserts only the [surface] commands read, so no assertion maps, and the two belong to different modules."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::report::tests::the_report_counts_the_checks_and_its_page_draws_each_bar_escaping_what_it_shows",
+      "hash": "51ed1c9fb204a84d",
+      "reason": "Its assertions (the inventory by kind, the checks' numbers, the doctype, the escaped demo URL, each bar) have none in a_declared_item_shows_its_lacks_escaped, which checks only the declared list; the setups conflict: that test sets verified to 0, which would break this one's verified bar."
     }
   ],
   "kept_files": [
