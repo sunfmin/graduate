@@ -227,6 +227,12 @@
       "test": "graduate-core::coverage::tests::a_finding_not_asserted_is_not_named_failing",
       "hash": "cb59ee230f9639b5",
       "reason": "It reads the record graduate coverage --help shows, a finding with a null result, and asserts it is not named failing; the replay records of a_flow_whose_last_replay_is_not_green_is_red_naming_what_failed hold no null result, so its assertion maps to none there, and folding the null finding into that record would change what its cutoff case checks."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::init::tests::no_demo_takes_the_pin_or_is_refused_without_one",
+      "hash": "8423bb308a4f537e",
+      "reason": "It asserts init's pinned(): the pin read back from the config, and the NotInitialised refusal with its --demo fix when there is none; a_config_reads_the_commands_of_the_surface in config.rs asserts only the [surface] commands read, so no assertion maps, and the two belong to different modules."
     }
   ],
   "kept_files": [
