@@ -215,6 +215,12 @@
       "test": "graduate-core::next::tests::uncovered_files_group_by_directory",
       "hash": "61394b564ea0637e",
       "reason": "It groups files of two directories, the top one named ./, each with its count; next --all's product has one uncovered file under ui/, so neither the grouping nor ./ maps onto its assertions."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::parity::tests::a_whole_map_finds_nothing_and_counts_each_side_and_its_places",
+      "hash": "c0dadcc0720d87a6",
+      "reason": "Its assertions (no finding on the whole map, each side's item count, each side's places, an empty to: as no place) have none in a_catalog_entry_past_the_version_answered_is_unanswered_and_has_no_place, which checks only the unanswered catalog; folding them would put two behaviours under one name, and the merge would save 0.004s."
     }
   ],
   "kept_files": [
