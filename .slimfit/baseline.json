@@ -221,6 +221,12 @@
       "test": "graduate-core::parity::tests::a_whole_map_finds_nothing_and_counts_each_side_and_its_places",
       "hash": "c0dadcc0720d87a6",
       "reason": "Its assertions (no finding on the whole map, each side's item count, each side's places, an empty to: as no place) have none in a_catalog_entry_past_the_version_answered_is_unanswered_and_has_no_place, which checks only the unanswered catalog; folding them would put two behaviours under one name, and the merge would save 0.004s."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::coverage::tests::a_finding_not_asserted_is_not_named_failing",
+      "hash": "cb59ee230f9639b5",
+      "reason": "It reads the record graduate coverage --help shows, a finding with a null result, and asserts it is not named failing; the replay records of a_flow_whose_last_replay_is_not_green_is_red_naming_what_failed hold no null result, so its assertion maps to none there, and folding the null finding into that record would change what its cutoff case checks."
     }
   ],
   "kept_files": [
