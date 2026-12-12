@@ -313,6 +313,14 @@
       "commits_90d": 8,
       "commits_total": 8,
       "reason": "Already a thin effect layer as agent-cli asks: read() gathers what parity needs (config, inventory, map, surface, ADRs, tracker states) and Read::check asks the pure crate; surface() is shared with coverage and report, and run/ask/said are private."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/graduate-core/src/init.rs",
+      "prod_lines": 119,
+      "commits_90d": 10,
+      "commits_total": 10,
+      "reason": "Deep enough: three pure entry points (plan, pinned, fetch_only) and Plan/Seen hide every init decision (pin refusal, which empty files, .gitignore's .work line, whether to fetch); the effect crate only reads and writes. plan and fetch_only stay apart because the service must know the demo before it can read its checkout, so merging them would push effect ordering into the pure crate. Churn is init's features landing, not a leaky seam."
     }
   ],
   "kept_spans": [
