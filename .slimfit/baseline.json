@@ -321,6 +321,14 @@
       "commits_90d": 10,
       "commits_total": 10,
       "reason": "Deep enough: three pure entry points (plan, pinned, fetch_only) and Plan/Seen hide every init decision (pin refusal, which empty files, .gitignore's .work line, whether to fetch); the effect crate only reads and writes. plan and fetch_only stay apart because the service must know the demo before it can read its checkout, so merging them would push effect ordering into the pure crate. Churn is init's features landing, not a leaky seam."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/graduate-core/src/next.rs",
+      "prod_lines": 181,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "Deep enough: two entry points (tasks over an Account, answer) hide how each gap kind groups into tasks (by directory, by item kind or catalog, per declared flow, per closed later) and the text of each task's steps and accept. The four private builders are one concept per TaskKind, not modules spread apart; their in-module tests pin grouping rules that an Account-built test would only reach indirectly."
     }
   ],
   "kept_spans": [
