@@ -1,7 +1,8 @@
 # What this tool chose at `agent-cli new`, and the skeleton it was made from:
 # `agent-cli help capabilities`.
 name = "graduate"
-skeleton = 24
+desc = "Takes a demo to production, accounting for everything it does with evidence"
+skeleton = 25
 with = []
 release = true
 

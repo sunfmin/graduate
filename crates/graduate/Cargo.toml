@@ -1,4 +1,4 @@
-# agent-cli skeleton 24, bb553b23de663248: agent-cli upgrade rewrites this file while the hash matches the rest of it; delete this line to keep your edits.
+# agent-cli skeleton 25, 84a178d579511cc8: agent-cli upgrade rewrites this file while the hash matches the rest of it; delete this line to keep your edits.
 [package]
 name = "graduate"
 description = "Takes a demo to production, accounting for everything it does with evidence"
