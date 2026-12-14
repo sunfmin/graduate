@@ -98,6 +98,33 @@ PLATFORMS="linux-arm64 linux-x86_64 windows-x86_64"
 # licence, the workspace's, none when it names none.
 DESC=$(sed -n 's/^description = "\(.*\)"$/\1/p' "crates/$NAME/Cargo.toml")
 LICENSE=$(sed -n 's/^license = "\(.*\)"$/\1/p' Cargo.toml | head -n1)
+# The desc is one English sentence of what the tool does for an agent, as
+# every formula of the tap's: a release refuses one that breaks a rule, naming
+# it. Homebrew caps a desc at 80 characters.
+desc_refused() {
+    case "$DESC" in
+    '') echo "is empty" ;;
+    *.) echo "ends with a period" ;;
+    *[Bb][Ii][Nn][Aa][Rr][Yy]*) echo "says 'binary'" ;;
+    *[Pp]arses\ a\ command*) echo "says 'parses a command'" ;;
+    *)
+        lead=$(printf '%s' "$DESC" | cut -c1-${#NAME} | tr '[:upper:]' '[:lower:]')
+        if [ "$lead" = "$NAME" ]; then
+            echo "starts with the tool's name"
+        elif [ ${#DESC} -gt 80 ]; then
+            echo "is ${#DESC} characters, over 80"
+        fi
+        ;;
+    esac
+}
+why=$(desc_refused)
+[ -z "$why" ] || {
+    echo "release: crates/$NAME/Cargo.toml's description \"$DESC\" $why: write one English sentence of what $NAME does for an agent, at most 80 characters, not starting with its name, with no 'binary' or 'parses a command', no closing period" >&2
+    exit 1
+}
+# A tool whose repo holds an agent skill is an agent tool: its formula says so
+# on its first line inside the class, and the owner's global CLAUDE.md lists it.
+if [ -f "skills/$NAME/SKILL.md" ]; then AUDIENCE='  # audience: agent'; else AUDIENCE=; fi
 # What every platform builds and check checks: the all-in-one build (`agent-cli
 # help release`), the binary crate with every feature, local, serve and remote
 # for a tool with `serve`; the default features alone are `local`, no server.
@@ -354,7 +381,8 @@ url_sha() {
 formula() {
     cat <<FORMULA
 class $CLASS < Formula
-  desc "$DESC"
+${AUDIENCE:+$AUDIENCE
+}  desc "$DESC"
   homepage "$REPO"
   version "$version"
 $(licensed '  license "%s"')

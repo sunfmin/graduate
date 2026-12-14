@@ -1,7 +1,7 @@
 # agent-cli skeleton 24, bb553b23de663248: agent-cli upgrade rewrites this file while the hash matches the rest of it; delete this line to keep your edits.
 [package]
 name = "graduate"
-description = "The graduate binary: parses a command into a Request, carries it to handle, prints its Answer"
+description = "Takes a demo to production, accounting for everything it does with evidence"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
