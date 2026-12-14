@@ -65,12 +65,50 @@ fn an_unknown_argument_is_refused_with_its_fix_and_exits_2() {
     );
 }
 
+/// A directory of one test's own under the temporary directory, removed with
+/// everything in it when the test drops it, passed or failed: a path in it,
+/// held for the test's whole run.
+struct Scratch {
+    root: std::path::PathBuf,
+    path: std::path::PathBuf,
+}
+
+impl Scratch {
+    /// `sub`, in the same scratch directory, removed with it.
+    fn within(mut self, sub: &str) -> Self {
+        self.path = self.root.join(sub);
+        self
+    }
+}
+
+impl std::ops::Deref for Scratch {
+    type Target = std::path::Path;
+    fn deref(&self) -> &std::path::Path {
+        &self.path
+    }
+}
+
+impl AsRef<std::ffi::OsStr> for Scratch {
+    fn as_ref(&self) -> &std::ffi::OsStr {
+        self.path.as_os_str()
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.root);
+    }
+}
+
 /// A directory of its own for one test, empty.
-fn scratch(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("graduate-test-{}-{name}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    dir
+fn scratch(name: &str) -> Scratch {
+    let root = std::env::temp_dir().join(format!("graduate-test-{}-{name}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    Scratch {
+        path: root.clone(),
+        root,
+    }
 }
 
 /// Runs `git` in `dir`, kept from the user's config and any enclosing repo:
@@ -101,11 +139,10 @@ fn isolated(mut command: Command, dir: &std::path::Path) -> Command {
 
 /// A demo repository with one commit, and a product repository: their
 /// directories and the demo's commit.
-fn demo_and_product(name: &str) -> (std::path::PathBuf, std::path::PathBuf, String) {
-    let root = scratch(name);
-    let demo = root.join("demo");
-    let product = root.join("product");
-    for dir in [&demo, &product] {
+fn demo_and_product(name: &str) -> (std::path::PathBuf, Scratch, String) {
+    let product = scratch(name).within("product");
+    let demo = product.parent().unwrap().join("demo");
+    for dir in [demo.as_path(), &product] {
         std::fs::create_dir_all(dir).unwrap();
         git(dir, &["init", "--quiet"]);
     }
@@ -339,7 +376,7 @@ fn check(product: &std::path::Path) -> Command {
 /// `ui/Plan.swift` holds four lines of but in the working tree only, and a
 /// ledger file in the product: the product, inventory and ignore list
 /// written as given.
-fn product_with(name: &str, items: &str, ignore: &str) -> std::path::PathBuf {
+fn product_with(name: &str, items: &str, ignore: &str) -> Scratch {
     let (demo, product, _) = demo_and_product(name);
     std::fs::create_dir_all(demo.join("ui")).unwrap();
     std::fs::create_dir_all(demo.join("notes")).unwrap();
@@ -469,9 +506,9 @@ fn script(path: &std::path::Path, body: &str) {
 /// script's one endpoint, one trot flow) and every catalog entry, each of
 /// those by a `later:` of the first issue of `product`, and a tracker script that answers
 /// that issue open and no other: the product, and the tracker.
-fn parity_product(name: &str) -> (std::path::PathBuf, std::path::PathBuf) {
-    let root = scratch(name);
-    let product = root.join("product");
+fn parity_product(name: &str) -> (Scratch, std::path::PathBuf) {
+    let product = scratch(name).within("product");
+    let root = product.parent().unwrap().to_owned();
     let commit = "0123456789abcdef0123456789abcdef01234567";
     let config = format!(
         "[demo]\nurl = \"https://h/demo\"\ncommit = \"{commit}\"\n[catalog]\nversion = 1\n[surface]\nserver = \"server/openapi --json\"\n"
@@ -608,8 +645,8 @@ fn parity_with_a_server_command_that_fails_is_refused_and_exits_3() {
 /// A product in git whose map has one demo flow, walked by the trot flow
 /// `swap-meal`, and one demo screen, with an app script whose inventory has
 /// that screen: the product, its first commit, and the flow's ledger.
-fn coverage_product(name: &str) -> (std::path::PathBuf, String, std::path::PathBuf) {
-    let product = scratch(name).join("product");
+fn coverage_product(name: &str) -> (Scratch, String, std::path::PathBuf) {
+    let product = scratch(name).within("product");
     let ledger = product.join("qa/flows/swap-meal");
     std::fs::create_dir_all(&ledger).unwrap();
     std::fs::create_dir_all(product.join("graduate")).unwrap();
@@ -755,7 +792,7 @@ fn coverage_outside_a_git_checkout_is_refused_and_exits_4() {
 /// `screen/Settings` with no place, `flow/swap` declared (its trot flow never
 /// run), and `flow/old` `later:` an issue the tracker answers closed. The
 /// product, the tracker, and the flow's ledger.
-fn account_product(name: &str) -> (std::path::PathBuf, std::path::PathBuf, std::path::PathBuf) {
+fn account_product(name: &str) -> (Scratch, std::path::PathBuf, std::path::PathBuf) {
     let (demo, product, _) = demo_and_product(name);
     std::fs::create_dir_all(demo.join("ui")).unwrap();
     std::fs::create_dir_all(demo.join("notes")).unwrap();
