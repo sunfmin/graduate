@@ -239,6 +239,12 @@
       "test": "graduate-core::report::tests::the_report_counts_the_checks_and_its_page_draws_each_bar_escaping_what_it_shows",
       "hash": "51ed1c9fb204a84d",
       "reason": "Its assertions (the inventory by kind, the checks' numbers, the doctype, the escaped demo URL, each bar) have none in a_declared_item_shows_its_lacks_escaped, which checks only the declared list; the setups conflict: that test sets verified to 0, which would break this one's verified bar."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::inventory::tests::a_file_the_demo_lacks_is_no_file",
+      "hash": "e33a6eac07af97fe",
+      "reason": "It asserts NoFile for a cite of a file the demo lacks, beside one it has; a_second_item_of_one_id_is_a_duplicate_id asserts DuplicateId. No assertion maps; each test is one flaw's case, named for it; a table over them would stop at its first failing row and name one test for all, hiding which flaw broke"
     }
   ],
   "kept_files": [
