@@ -2,7 +2,7 @@
   "suites": {
     "rust": {
       "prod_lines": 3189,
-      "test_lines": 2377,
+      "test_lines": 2385,
       "tests": 95,
       "failures": 0,
       "test_seconds": 0.024,
@@ -140,12 +140,6 @@
     },
     {
       "suite": "rust",
-      "test": "graduate-core::coverage::tests::a_flow_replayed_on_an_older_commit_is_old_unless_only_inert_paths_changed",
-      "hash": "994fff6999821c11",
-      "reason": "It asserts Old for a replay on an older commit with live paths changed or on a commit apart, and Verified when only inert paths changed; the red test asserts Red and its message on the head's commit. No assertion maps; each state is its own test so a failure names the rule that broke."
-    },
-    {
-      "suite": "rust",
       "test": "graduate-core::coverage::tests::a_flow_whose_last_replay_is_not_green_is_red_naming_what_failed",
       "hash": "9592760afd25f4fd",
       "reason": "It asserts Red, its message naming the failed finding and its fix for red and cutoff replays; the green test asserts Verified and the counts. No assertion maps; folding them would hide which state broke."
@@ -245,6 +239,12 @@
       "test": "graduate-core::inventory::tests::a_file_the_demo_lacks_is_no_file",
       "hash": "e33a6eac07af97fe",
       "reason": "It asserts NoFile for a cite of a file the demo lacks, beside one it has; a_second_item_of_one_id_is_a_duplicate_id asserts DuplicateId. No assertion maps; each test is one flaw's case, named for it; a table over them would stop at its first failing row and name one test for all, hiding which flaw broke"
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::coverage::tests::a_flow_replayed_on_an_older_commit_is_old_unless_only_inert_paths_changed",
+      "hash": "ec7bbf8c06c591da",
+      "reason": "It asserts Old for a replay on an older commit with live paths changed or on a commit apart, and Verified when only inert paths changed; the red test asserts Red and its message on the head's commit. No assertion maps; each state is its own test so a failure names the rule that broke."
     }
   ],
   "kept_files": [
@@ -377,7 +377,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 39,
-      "test_seconds": 3.329
+      "test_seconds": 2.845
     }
   }
 }

@@ -672,16 +672,19 @@ fn coverage_product(name: &str) -> (Scratch, String, std::path::PathBuf) {
 /// verdict `red`, its finding `cart-total` failed.
 const REPLAY: &str = include_str!("../../graduate-core/testdata/trot-cli-replay.json");
 
-/// Records a replay of the trot flow at `ledger` on `commit`, green or red,
-/// and commits it.
-fn record_replay(product: &std::path::Path, ledger: &std::path::Path, commit: &str, green: bool) {
-    let mut record = REPLAY.replace("<sha>", commit);
-    if green {
-        record = record
-            .replace(r#""verdict": "red""#, r#""verdict": "green""#)
-            .replace(r#""result": "failed""#, r#""result": "passed""#);
-    }
+/// Writes a green replay of the trot flow at `ledger` on `commit`.
+fn write_replay(ledger: &std::path::Path, commit: &str) {
+    let record = REPLAY
+        .replace("<sha>", commit)
+        .replace(r#""verdict": "red""#, r#""verdict": "green""#)
+        .replace(r#""result": "failed""#, r#""result": "passed""#);
     std::fs::write(ledger.join("replay.json"), record).unwrap();
+}
+
+/// Records a green replay of the trot flow at `ledger` on `commit`, and
+/// commits it.
+fn record_replay(product: &std::path::Path, ledger: &std::path::Path, commit: &str) {
+    write_replay(ledger, commit);
     git(product, &["add", "."]);
     git(product, &["commit", "--quiet", "-m", "ledger"]);
 }
@@ -711,52 +714,28 @@ fn coverage(product: &std::path::Path) -> (Vec<(String, String, Vec<String>)>, i
     (items, code)
 }
 
+/// What git answers of a replay's commit, each way; what coverage decides
+/// of the answer is the pure crate's tests'.
 #[test]
 fn coverage_verifies_a_green_replay_whose_ledger_alone_was_committed_since() {
     let (product, commit, ledger) = coverage_product("coverage-green");
-    let state = |s: &str| (String::from("flow/swap"), s.to_owned());
-    let flow = |product: &std::path::Path| {
-        let (items, code) = coverage(product);
-        assert_eq!(code, 0);
-        assert_eq!(items[1].1, "verified", "{items:?}");
-        let (item, state, lacks) = items[0].clone();
-        ((item, state), lacks)
+    let items = |flow: &str, lacks: &[&str]| {
+        let lacks = lacks.iter().map(|l| (*l).to_owned()).collect();
+        let item = |id: &str, state: &str, lacks| (id.to_owned(), state.to_owned(), lacks);
+        let items = vec![
+            item("flow/swap", flow, lacks),
+            item("screen/plan", "verified", vec![]),
+        ];
+        (items, 0)
     };
-    assert_eq!(
-        flow(&product),
-        (state("declared"), vec![String::from("unchecked")])
-    );
-    record_replay(&product, &ledger, &commit, true);
-    assert_eq!(flow(&product), (state("verified"), vec![]));
-    // What starts the product is the product's, not a replay's.
-    std::fs::write(product.join("qa/up.sh"), "#!/bin/sh\n").unwrap();
-    git(&product, &["add", "."]);
-    git(&product, &["commit", "--quiet", "-m", "up"]);
-    assert_eq!(
-        flow(&product),
-        (state("declared"), vec![String::from("old")])
-    );
-    let head = git(&product, &["rev-parse", "HEAD"]);
-    record_replay(&product, &ledger, &head, true);
-    assert_eq!(flow(&product), (state("verified"), vec![]));
+    record_replay(&product, &ledger, &commit);
+    assert_eq!(coverage(&product), items("verified", &[]), "ledger alone");
     std::fs::write(product.join("server.rs"), "fn main() {}\n").unwrap();
     git(&product, &["add", "."]);
     git(&product, &["commit", "--quiet", "-m", "server"]);
-    assert_eq!(
-        flow(&product),
-        (state("declared"), vec![String::from("old")])
-    );
-    let head = git(&product, &["rev-parse", "HEAD"]);
-    record_replay(&product, &ledger, &head, false);
-    assert_eq!(
-        flow(&product),
-        (state("declared"), vec![String::from("red")])
-    );
-    record_replay(&product, &ledger, &"f".repeat(40), true);
-    assert_eq!(
-        flow(&product),
-        (state("declared"), vec![String::from("old")])
-    );
+    assert_eq!(coverage(&product), items("declared", &["old"]), "server");
+    write_replay(&ledger, &"f".repeat(40));
+    assert_eq!(coverage(&product), items("declared", &["old"]), "no commit");
 }
 
 #[test]
@@ -984,7 +963,7 @@ fn next_all_answers_a_task_of_each_gap_and_none_once_all_are_closed() {
     git(&product, &["add", "."]);
     git(&product, &["commit", "--quiet", "-m", "placed"]);
     let head = git(&product, &["rev-parse", "HEAD"]);
-    record_replay(&product, &ledger, &head, true);
+    record_replay(&product, &ledger, &head);
     let (answer, code) = in_product(&["next", "--all"], &product, &tracker);
     assert_eq!(
         (answer["tasks"].clone(), code),

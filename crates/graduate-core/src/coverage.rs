@@ -439,6 +439,11 @@ mod tests {
             flow(&seen(Some((OLD, GREEN)), &changed), &["server/**"]),
             (State::Verified, vec![])
         );
+        // What starts the product is the product's, not a replay's.
+        assert_eq!(
+            flow(&seen(Some((OLD, GREEN)), &["qa/up.sh"]), &[]),
+            (State::Declared, vec![Lack::Old])
+        );
         let inert = ["qa/flows/swap-meal/replay.json", "graduate/parity.yaml"];
         assert_eq!(
             flow(&seen(Some((OLD, GREEN)), &inert), &[]),
