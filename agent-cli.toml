@@ -2,7 +2,7 @@
 # `agent-cli help capabilities`.
 name = "graduate"
 desc = "Takes a demo to production, accounting for everything it does with evidence"
-skeleton = 25
+skeleton = 26
 with = []
 release = true
 
