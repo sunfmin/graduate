@@ -245,6 +245,12 @@
       "test": "graduate-core::coverage::tests::a_flow_replayed_on_an_older_commit_is_old_unless_only_inert_paths_changed",
       "hash": "ec7bbf8c06c591da",
       "reason": "It asserts Old for a replay on an older commit with live paths changed or on a commit apart, and Verified when only inert paths changed; the red test asserts Red and its message on the head's commit. No assertion maps; each state is its own test so a failure names the rule that broke."
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::inventory::tests::a_trot_file_the_ledger_lacks_is_no_trot",
+      "hash": "bb03ceb6fb2f427d",
+      "reason": "It asserts NoTrot for three trot paths the ledger lacks (absent, outside qa/flows, escaping it with ..); an_item_with_no_evidence_is_no_evidence asserts NoEvidence for a missing and an empty evidence list. No assertion maps; each test is one flaw's case, named for it; a table over them would stop at its first failing row and name one test for all, hiding which flaw broke"
     }
   ],
   "kept_files": [
