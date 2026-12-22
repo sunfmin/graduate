@@ -149,19 +149,16 @@ fn isolated(mut command: Command, dir: &std::path::Path) -> Command {
     command
 }
 
-/// A demo repository with one commit, and a product repository: their
-/// directories and the demo's commit.
+/// A demo repository with one commit, and an empty product directory: the
+/// two and the demo's commit.
 fn demo_and_product(name: &str) -> (std::path::PathBuf, Scratch, String) {
     let product = scratch(name).within("product");
     let demo = product.parent().unwrap().join("demo");
     for dir in [demo.as_path(), &product] {
         std::fs::create_dir_all(dir).unwrap();
-        git(dir, &["init", "--quiet"]);
     }
     std::fs::write(demo.join("App.swift"), "struct App {}\n").unwrap();
-    git(&demo, &["add", "."]);
-    git(&demo, &["commit", "--quiet", "-m", "demo"]);
-    let commit = git(&demo, &["rev-parse", "HEAD"]);
+    let commit = repo(&demo);
     (demo, product, commit)
 }
 
@@ -206,6 +203,7 @@ fn init_pinned(product: &std::path::Path) -> Command {
 fn init_pins_the_demo_run_again_changes_nothing_and_without_a_demo_checks_the_pin_out() {
     // First run: pins the demo, writes the empty files, checks the demo out.
     let (demo, product, commit) = demo_and_product("init");
+    git(&product, &["init", "--quiet", "--template="]);
     let (answer, code) = run(init(&demo, &commit, &product));
     assert_eq!(code, 0, "first init: {answer}");
     let checkout = format!(".work/demo/{commit}");
