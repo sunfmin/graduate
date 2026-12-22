@@ -851,37 +851,35 @@ fn in_product(
 
 #[test]
 fn report_writes_the_page_with_the_numbers_the_three_checks_answer() {
-    let (product, _, tracker, _) = account_product("report");
-    let (files, _) = in_product(&["inventory", "check"], &product, &tracker);
-    let (places, _) = in_product(&["parity"], &product, &tracker);
-    let (coverage, _) = in_product(&["coverage"], &product, &tracker);
+    let (product, commit, tracker, _) = account_product("report");
     let (report, code) = in_product(&["report"], &product, &tracker);
     assert_eq!(code, 0, "{report}");
-    for key in ["covered", "ignored", "uncovered"] {
-        assert_eq!(report["files"][key], files[key], "{key}: {report}");
-    }
-    let len = |answer: &serde_json::Value, key: &str| answer[key].as_array().unwrap().len();
-    assert_eq!(report["findings"]["inventory"], len(&files, "findings"));
-    assert_eq!(report["findings"]["parity"], len(&places, "findings"));
-    for (side, count) in [
-        ("demo", "demo"),
-        ("product", "surface"),
-        ("catalog", "catalog"),
-    ] {
-        let sum: u64 = ["to", "dropped", "added", "later", "none"]
-            .iter()
-            .map(|place| report["places"][side][place].as_u64().unwrap())
-            .sum();
-        assert_eq!(serde_json::json!(sum), places[count], "{side}: {report}");
-    }
+    assert_eq!(
+        report["files"],
+        serde_json::json!({"covered": 2, "ignored": 1, "uncovered": 1})
+    );
+    assert_eq!(
+        report["findings"],
+        serde_json::json!({"inventory": 1, "parity": 3})
+    );
     assert_eq!(
         report["places"]["demo"],
         serde_json::json!({"to": 2, "dropped": 0, "added": 0, "later": 1, "none": 1})
     );
-    for key in ["verified", "declared"] {
-        assert_eq!(report["coverage"][key], coverage[key], "{key}: {report}");
-    }
-    assert_eq!(report["commit"], coverage["commit"]);
+    assert_eq!(
+        report["places"]["product"],
+        serde_json::json!({"to": 2, "dropped": 0, "added": 0, "later": 0, "none": 1})
+    );
+    let entries = graduate_core::catalog::ENTRIES.len();
+    assert_eq!(
+        report["places"]["catalog"],
+        serde_json::json!({"to": 0, "dropped": 0, "added": 0, "later": entries, "none": 0})
+    );
+    assert_eq!(
+        report["coverage"],
+        serde_json::json!({"verified": 1, "declared": 1})
+    );
+    assert_eq!(report["commit"], commit);
     assert_eq!(
         report["kinds"],
         serde_json::json!({"flow": 2, "rule": 1, "screen": 1})
