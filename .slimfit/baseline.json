@@ -251,6 +251,12 @@
       "test": "graduate-core::inventory::tests::a_trot_file_the_ledger_lacks_is_no_trot",
       "hash": "bb03ceb6fb2f427d",
       "reason": "It asserts NoTrot for three trot paths the ledger lacks (absent, outside qa/flows, escaping it with ..); an_item_with_no_evidence_is_no_evidence asserts NoEvidence for a missing and an empty evidence list. No assertion maps; each test is one flaw's case, named for it; a table over them would stop at its first failing row and name one test for all, hiding which flaw broke"
+    },
+    {
+      "suite": "rust",
+      "test": "graduate-core::report::tests::a_declared_item_shows_its_lacks_escaped",
+      "hash": "cdb8b71c3f2b7237",
+      "reason": "Its one assertion (a declared item is listed with its lacks, item and message escaped) has none in the_report_counts_the_checks_and_its_page_draws_each_bar_escaping_what_it_shows, whose account covers no item and which checks the counts, the demo URL and the bars. A merge would put the declared list and the bars under one name, hiding which broke, to save 0.007s"
     }
   ],
   "kept_files": [
