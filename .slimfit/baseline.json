@@ -2,7 +2,7 @@
   "suites": {
     "rust": {
       "prod_lines": 3189,
-      "test_lines": 2385,
+      "test_lines": 2376,
       "tests": 95,
       "failures": 0,
       "test_seconds": 0.024,
@@ -257,6 +257,15 @@
       "test": "graduate-core::report::tests::a_declared_item_shows_its_lacks_escaped",
       "hash": "cdb8b71c3f2b7237",
       "reason": "Its one assertion (a declared item is listed with its lacks, item and message escaped) has none in the_report_counts_the_checks_and_its_page_draws_each_bar_escaping_what_it_shows, whose account covers no item and which checks the counts, the demo URL and the bars. A merge would put the declared list and the bars under one name, hiding which broke, to save 0.007s"
+    },
+    {
+      "suite": "rust",
+      "test": "graduate::binary::init_pins_the_demo_run_again_changes_nothing_and_without_a_demo_checks_the_pin_out",
+      "kind": "slow-test",
+      "hash": "2f24d1d1b329c518",
+      "seconds": 0.5309999999999999,
+      "suite_seconds": 3.978,
+      "reason": "Its time is what it checks: the real binary run four times (first, again, without --demo, again) over real git, two clones and checkouts of the pinned commit, and git's own status and HEAD of what init left. Its fixture is already the least: one commit, no template, no maintenance. Fewer runs or a stand-in for git would test less; what init decides is tested in-process in init.rs"
     }
   ],
   "kept_files": [
@@ -389,7 +398,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 39,
-      "test_seconds": 2.845
+      "test_seconds": 3.978
     }
   }
 }
