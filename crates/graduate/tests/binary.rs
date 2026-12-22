@@ -149,15 +149,18 @@ fn isolated(mut command: Command, dir: &std::path::Path) -> Command {
     command
 }
 
-/// A demo repository with one commit, and an empty product directory: the
-/// two and the demo's commit.
+/// A demo repository whose one commit holds `App.swift` (one line),
+/// `ui/Plan.swift` (three lines) and `notes/a.md`, and an empty product
+/// directory: the two and the demo's commit.
 fn demo_and_product(name: &str) -> (std::path::PathBuf, Scratch, String) {
     let product = scratch(name).within("product");
     let demo = product.parent().unwrap().join("demo");
-    for dir in [demo.as_path(), &product] {
+    for dir in [product.to_path_buf(), demo.join("ui"), demo.join("notes")] {
         std::fs::create_dir_all(dir).unwrap();
     }
     std::fs::write(demo.join("App.swift"), "struct App {}\n").unwrap();
+    std::fs::write(demo.join("ui/Plan.swift"), "a\nb\nc").unwrap();
+    std::fs::write(demo.join("notes/a.md"), "x\n").unwrap();
     let commit = repo(&demo);
     (demo, product, commit)
 }
@@ -381,20 +384,11 @@ fn check(product: &std::path::Path) -> Command {
     command
 }
 
-/// A product initialised on a demo whose commit holds `App.swift` (one
-/// line), `ui/Plan.swift` (three lines) and `notes/a.md`, a file
-/// `ui/Plan.swift` holds four lines of but in the working tree only, and a
-/// ledger file in the product: the product, inventory and ignore list
-/// written as given.
+/// A product initialised on the demo of `demo_and_product`, whose
+/// `ui/Plan.swift` holds a fourth line in the working tree only, with a
+/// ledger file, and the inventory and ignore list written as given.
 fn product_with(name: &str, items: &str, ignore: &str) -> Scratch {
-    let (demo, product, _) = demo_and_product(name);
-    std::fs::create_dir_all(demo.join("ui")).unwrap();
-    std::fs::create_dir_all(demo.join("notes")).unwrap();
-    std::fs::write(demo.join("ui/Plan.swift"), "a\nb\nc").unwrap();
-    std::fs::write(demo.join("notes/a.md"), "x\n").unwrap();
-    git(&demo, &["add", "."]);
-    git(&demo, &["commit", "--quiet", "-m", "more"]);
-    let commit = git(&demo, &["rev-parse", "HEAD"]);
+    let (demo, product, commit) = demo_and_product(name);
     assert_eq!(run(init(&demo, &commit, &product)).1, 0);
     let checkout = product.join(format!(".work/demo/{commit}"));
     std::fs::write(checkout.join("ui/Plan.swift"), "a\nb\nc\nd\n").unwrap();
