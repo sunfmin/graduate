@@ -124,11 +124,23 @@ fn git(dir: &std::path::Path, args: &[&str]) -> String {
     String::from_utf8(output.stdout).unwrap().trim().to_owned()
 }
 
-/// `command` with git kept from the user's config and the source tree.
+/// Makes `dir` a repository whose one commit holds its files: the commit.
+fn repo(dir: &std::path::Path) -> String {
+    git(dir, &["init", "--quiet", "--template="]);
+    git(dir, &["add", "."]);
+    git(dir, &["commit", "--quiet", "-m", "first"]);
+    git(dir, &["rev-parse", "HEAD"])
+}
+
+/// `command` with git kept from the user's config and the source tree, and
+/// starting no maintenance after a commit.
 fn isolated(mut command: Command, dir: &std::path::Path) -> Command {
     command
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_COUNT", "1")
+        .env("GIT_CONFIG_KEY_0", "maintenance.auto")
+        .env("GIT_CONFIG_VALUE_0", "false")
         .env("GIT_CEILING_DIRECTORIES", dir.parent().unwrap())
         .env("GIT_AUTHOR_NAME", "t")
         .env("GIT_AUTHOR_EMAIL", "t@example.com")
@@ -137,19 +149,19 @@ fn isolated(mut command: Command, dir: &std::path::Path) -> Command {
     command
 }
 
-/// A demo repository with one commit, and a product repository: their
-/// directories and the demo's commit.
+/// A demo repository whose one commit holds `App.swift` (one line),
+/// `ui/Plan.swift` (three lines) and `notes/a.md`, and an empty product
+/// directory: the two and the demo's commit.
 fn demo_and_product(name: &str) -> (std::path::PathBuf, Scratch, String) {
     let product = scratch(name).within("product");
     let demo = product.parent().unwrap().join("demo");
-    for dir in [demo.as_path(), &product] {
+    for dir in [product.to_path_buf(), demo.join("ui"), demo.join("notes")] {
         std::fs::create_dir_all(dir).unwrap();
-        git(dir, &["init", "--quiet"]);
     }
     std::fs::write(demo.join("App.swift"), "struct App {}\n").unwrap();
-    git(&demo, &["add", "."]);
-    git(&demo, &["commit", "--quiet", "-m", "demo"]);
-    let commit = git(&demo, &["rev-parse", "HEAD"]);
+    std::fs::write(demo.join("ui/Plan.swift"), "a\nb\nc").unwrap();
+    std::fs::write(demo.join("notes/a.md"), "x\n").unwrap();
+    let commit = repo(&demo);
     (demo, product, commit)
 }
 
@@ -194,6 +206,7 @@ fn init_pinned(product: &std::path::Path) -> Command {
 fn init_pins_the_demo_run_again_changes_nothing_and_without_a_demo_checks_the_pin_out() {
     // First run: pins the demo, writes the empty files, checks the demo out.
     let (demo, product, commit) = demo_and_product("init");
+    git(&product, &["init", "--quiet", "--template="]);
     let (answer, code) = run(init(&demo, &commit, &product));
     assert_eq!(code, 0, "first init: {answer}");
     let checkout = format!(".work/demo/{commit}");
@@ -371,20 +384,11 @@ fn check(product: &std::path::Path) -> Command {
     command
 }
 
-/// A product initialised on a demo whose commit holds `App.swift` (one
-/// line), `ui/Plan.swift` (three lines) and `notes/a.md`, a file
-/// `ui/Plan.swift` holds four lines of but in the working tree only, and a
-/// ledger file in the product: the product, inventory and ignore list
-/// written as given.
+/// A product initialised on the demo of `demo_and_product`, whose
+/// `ui/Plan.swift` holds a fourth line in the working tree only, with a
+/// ledger file, and the inventory and ignore list written as given.
 fn product_with(name: &str, items: &str, ignore: &str) -> Scratch {
-    let (demo, product, _) = demo_and_product(name);
-    std::fs::create_dir_all(demo.join("ui")).unwrap();
-    std::fs::create_dir_all(demo.join("notes")).unwrap();
-    std::fs::write(demo.join("ui/Plan.swift"), "a\nb\nc").unwrap();
-    std::fs::write(demo.join("notes/a.md"), "x\n").unwrap();
-    git(&demo, &["add", "."]);
-    git(&demo, &["commit", "--quiet", "-m", "more"]);
-    let commit = git(&demo, &["rev-parse", "HEAD"]);
+    let (demo, product, commit) = demo_and_product(name);
     assert_eq!(run(init(&demo, &commit, &product)).1, 0);
     let checkout = product.join(format!(".work/demo/{commit}"));
     std::fs::write(checkout.join("ui/Plan.swift"), "a\nb\nc\nd\n").unwrap();
@@ -502,6 +506,14 @@ fn script(path: &std::path::Path, body: &str) {
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
 }
 
+/// The parity map's `catalog:`, each entry `later:` the first issue of
+/// `product`.
+fn catalog_later() -> String {
+    let entries = graduate_core::catalog::ENTRIES.iter();
+    let places = entries.map(|entry| format!("  {}:\n    later: product#1\n", entry.id));
+    format!("catalog:\n{}", places.collect::<String>())
+}
+
 /// A product whose map places its one demo item, its surface (a server
 /// script's one endpoint, one trot flow) and every catalog entry, each of
 /// those by a `later:` of the first issue of `product`, and a tracker script that answers
@@ -525,14 +537,10 @@ fn parity_product(name: &str) -> (Scratch, std::path::PathBuf) {
         &product.join("server/openapi"),
         r#"echo '{"paths": {"/meal/list": {"post": {"operationId": "/meal/list"}}}}'"#,
     );
-    let (catalog, _) = run(binary(&["catalog"]));
-    let mut map = String::from(
-        "demo:\n  screen/plan:\n    to: [endpoint/meal/list]\nproduct:\n  flow/swap-meal:\n    later: product#1\ncatalog:\n",
+    let map = format!(
+        "demo:\n  screen/plan:\n    to: [endpoint/meal/list]\nproduct:\n  flow/swap-meal:\n    later: product#1\n{}",
+        catalog_later()
     );
-    for entry in catalog["entries"].as_array().unwrap() {
-        let id = entry["id"].as_str().unwrap();
-        map.push_str(&format!("  {id}:\n    later: product#1\n"));
-    }
     std::fs::write(product.join("graduate/parity.yaml"), map).unwrap();
     let tracker = root.join("tracker");
     script(
@@ -661,10 +669,7 @@ fn coverage_product(name: &str) -> (Scratch, String, std::path::PathBuf) {
         &product.join("apps/inventory"),
         r#"echo '{"screens": [{"name": "WeekPlan", "identifiers": ["plan.row"]}]}'"#,
     );
-    git(&product, &["init", "--quiet"]);
-    git(&product, &["add", "."]);
-    git(&product, &["commit", "--quiet", "-m", "product"]);
-    let commit = git(&product, &["rev-parse", "HEAD"]);
+    let commit = repo(&product);
     (product, commit, ledger)
 }
 
@@ -770,22 +775,24 @@ fn coverage_outside_a_git_checkout_is_refused_and_exits_4() {
 /// `ui/Week.swift` neither cited nor ignored, `rule/limit` and the surface's
 /// `screen/Settings` with no place, `flow/swap` declared (its trot flow never
 /// run), and `flow/old` `later:` an issue the tracker answers closed. The
-/// product, the tracker, and the flow's ledger.
-fn account_product(name: &str) -> (Scratch, std::path::PathBuf, std::path::PathBuf) {
-    let (demo, product, _) = demo_and_product(name);
+/// demo is committed where `init` checks it out, so nothing clones it. The
+/// product, its commit, the tracker, and the flow's ledger.
+fn account_product(name: &str) -> (Scratch, String, std::path::PathBuf, std::path::PathBuf) {
+    let product = scratch(name).within("product");
+    let demo = product.join(".work/demo/new");
     std::fs::create_dir_all(demo.join("ui")).unwrap();
     std::fs::create_dir_all(demo.join("notes")).unwrap();
-    for file in ["ui/Plan.swift", "ui/Week.swift", "notes/a.md"] {
+    for file in ["App.swift", "ui/Plan.swift", "ui/Week.swift", "notes/a.md"] {
         std::fs::write(demo.join(file), "x\n").unwrap();
     }
-    git(&demo, &["add", "."]);
-    git(&demo, &["commit", "--quiet", "-m", "more"]);
-    let commit = git(&demo, &["rev-parse", "HEAD"]);
-    assert_eq!(run(init(&demo, &commit, &product)).1, 0);
-    let config = product.join("graduate/graduate.toml");
-    let mut text = std::fs::read_to_string(&config).unwrap();
-    text.push_str("[catalog]\nversion = 1\n[surface]\napp = \"apps/inventory\"\n");
-    std::fs::write(&config, text).unwrap();
+    let commit = repo(&demo);
+    std::fs::rename(&demo, demo.with_file_name(&commit)).unwrap();
+    std::fs::write(product.join(".gitignore"), ".work/\n").unwrap();
+    std::fs::create_dir_all(product.join("graduate/inventory")).unwrap();
+    let config = format!(
+        "[demo]\nurl = \"https://h/demo\"\ncommit = \"{commit}\"\n[catalog]\nversion = 1\n[surface]\napp = \"apps/inventory\"\n"
+    );
+    std::fs::write(product.join("graduate/graduate.toml"), config).unwrap();
     script(
         &product.join("apps/inventory"),
         r#"echo '{"screens": [{"name": "WeekPlan", "identifiers": ["plan.row"]}, {"name": "Settings", "identifiers": []}]}'"#,
@@ -805,23 +812,18 @@ fn account_product(name: &str) -> (Scratch, std::path::PathBuf, std::path::PathB
         "ignore:\n  - glob: notes/**\n    why: Notes, not the app.\n",
     )
     .unwrap();
-    let (catalog, _) = run(binary(&["catalog"]));
-    let mut map = String::from(
-        "demo:\n  screen/plan:\n    to: [screen/WeekPlan#plan.row]\n  flow/swap:\n    to: [flow/swap-meal]\n  flow/old:\n    later: product#2\nproduct: {}\ncatalog:\n",
+    let map = format!(
+        "demo:\n  screen/plan:\n    to: [screen/WeekPlan#plan.row]\n  flow/swap:\n    to: [flow/swap-meal]\n  flow/old:\n    later: product#2\nproduct: {{}}\n{}",
+        catalog_later()
     );
-    for entry in catalog["entries"].as_array().unwrap() {
-        let id = entry["id"].as_str().unwrap();
-        map.push_str(&format!("  {id}:\n    later: product#1\n"));
-    }
     std::fs::write(product.join("graduate/parity.yaml"), map).unwrap();
-    git(&product, &["add", "."]);
-    git(&product, &["commit", "--quiet", "-m", "product"]);
+    let commit = repo(&product);
     let tracker = product.parent().unwrap().join("tracker");
     script(
         &tracker,
         r#"case "$4" in 1) echo '{"status": "ready"}';; 2) echo '{"status": "closed"}';; *) echo '{"faults": [{"code": "no_issue"}]}'; exit 2;; esac"#,
     );
-    (product, tracker, ledger)
+    (product, commit, tracker, ledger)
 }
 
 /// `graduate <args> --dir <product>`, asking `tracker`: its answer and exit
@@ -841,37 +843,35 @@ fn in_product(
 
 #[test]
 fn report_writes_the_page_with_the_numbers_the_three_checks_answer() {
-    let (product, tracker, _) = account_product("report");
-    let (files, _) = in_product(&["inventory", "check"], &product, &tracker);
-    let (places, _) = in_product(&["parity"], &product, &tracker);
-    let (coverage, _) = in_product(&["coverage"], &product, &tracker);
+    let (product, commit, tracker, _) = account_product("report");
     let (report, code) = in_product(&["report"], &product, &tracker);
     assert_eq!(code, 0, "{report}");
-    for key in ["covered", "ignored", "uncovered"] {
-        assert_eq!(report["files"][key], files[key], "{key}: {report}");
-    }
-    let len = |answer: &serde_json::Value, key: &str| answer[key].as_array().unwrap().len();
-    assert_eq!(report["findings"]["inventory"], len(&files, "findings"));
-    assert_eq!(report["findings"]["parity"], len(&places, "findings"));
-    for (side, count) in [
-        ("demo", "demo"),
-        ("product", "surface"),
-        ("catalog", "catalog"),
-    ] {
-        let sum: u64 = ["to", "dropped", "added", "later", "none"]
-            .iter()
-            .map(|place| report["places"][side][place].as_u64().unwrap())
-            .sum();
-        assert_eq!(serde_json::json!(sum), places[count], "{side}: {report}");
-    }
+    assert_eq!(
+        report["files"],
+        serde_json::json!({"covered": 2, "ignored": 1, "uncovered": 1})
+    );
+    assert_eq!(
+        report["findings"],
+        serde_json::json!({"inventory": 1, "parity": 3})
+    );
     assert_eq!(
         report["places"]["demo"],
         serde_json::json!({"to": 2, "dropped": 0, "added": 0, "later": 1, "none": 1})
     );
-    for key in ["verified", "declared"] {
-        assert_eq!(report["coverage"][key], coverage[key], "{key}: {report}");
-    }
-    assert_eq!(report["commit"], coverage["commit"]);
+    assert_eq!(
+        report["places"]["product"],
+        serde_json::json!({"to": 2, "dropped": 0, "added": 0, "later": 0, "none": 1})
+    );
+    let entries = graduate_core::catalog::ENTRIES.len();
+    assert_eq!(
+        report["places"]["catalog"],
+        serde_json::json!({"to": 0, "dropped": 0, "added": 0, "later": entries, "none": 0})
+    );
+    assert_eq!(
+        report["coverage"],
+        serde_json::json!({"verified": 1, "declared": 1})
+    );
+    assert_eq!(report["commit"], commit);
     assert_eq!(
         report["kinds"],
         serde_json::json!({"flow": 2, "rule": 1, "screen": 1})
@@ -897,7 +897,7 @@ fn report_writes_the_page_with_the_numbers_the_three_checks_answer() {
 
 #[test]
 fn next_all_answers_a_task_of_each_gap_and_none_once_all_are_closed() {
-    let (product, tracker, ledger) = account_product("next");
+    let (product, commit, tracker, ledger) = account_product("next");
     let (answer, code) = in_product(&["next", "--all"], &product, &tracker);
     assert_eq!(code, 0, "{answer}");
     let tasks: Vec<_> = answer["tasks"]
@@ -960,10 +960,7 @@ fn next_all_answers_a_task_of_each_gap_and_none_once_all_are_closed() {
             "product:\n  screen/Settings:\n    added: settings\n    adr: docs/adr/1.md",
         );
     std::fs::write(&map, text).unwrap();
-    git(&product, &["add", "."]);
-    git(&product, &["commit", "--quiet", "-m", "placed"]);
-    let head = git(&product, &["rev-parse", "HEAD"]);
-    record_replay(&product, &ledger, &head);
+    write_replay(&ledger, &commit);
     let (answer, code) = in_product(&["next", "--all"], &product, &tracker);
     assert_eq!(
         (answer["tasks"].clone(), code),
