@@ -19,3 +19,5 @@ An agent that works with the tool is sent to its help by [the skill](skills/grad
 ## Develop
 
 The director uses `ringmaster` in one directory on one branch and runs `./gate.sh` once. When the gate passes, the director pushes the default branch directly. Track unfinished work in GitHub issues. See `agent-cli --help` for how the tool is built.
+
+Only when the owner asks for a release, run `sendoff plan graduate`. Review the commits, version and any refusals, then run `sendoff run <plan id>`. The same id resumes an interrupted release, including the Scoop update ([ADR 0004](docs/adr/0004-sendoff-releases-graduate.md)).

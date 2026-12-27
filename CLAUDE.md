@@ -10,3 +10,7 @@ This project's roles for coding agents are recorded in `rolesmith.toml`: which r
 
 Never run `rolesmith update` during a task here: a role's revision moves only in a commit of its own, never inside another change.
 <!-- rolesmith: end -->
+
+## Release
+
+Only when the owner asks for a release, run `sendoff plan graduate`. Review the plan, then run `sendoff run <plan id>`. Resume with the same id if the Scoop update fails (ADR 0004).
