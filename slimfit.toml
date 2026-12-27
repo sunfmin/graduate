@@ -5,4 +5,4 @@ preset = "rust"
 root = "."
 
 [check]
-mutants_target = "origin/main"
+target = "origin/main"
