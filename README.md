@@ -18,4 +18,4 @@ An agent that works with the tool is sent to its help by [the skill](skills/grad
 
 ## Develop
 
-The director uses `ringmaster` in one directory on one branch, runs `./gate.sh` once and lands a pull request. Track unfinished work in GitHub issues. See `agent-cli --help` for how the tool is built.
+The director uses `ringmaster` in one directory on one branch and runs `./gate.sh` once. When the gate passes, the director pushes the default branch directly. Track unfinished work in GitHub issues. See `agent-cli --help` for how the tool is built.
