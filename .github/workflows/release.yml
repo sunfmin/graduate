@@ -1,13 +1,30 @@
 # The tap's release.yml signs macOS and checks the two Linux downloads
 # against SHA256SUMS. sendoff recognises this run by its title.
 name: release
-run-name: release ${{ github.ref_name }}
+run-name: ${{ github.event_name == 'push' && format('release {0}', github.ref_name) || 'check release builds' }}
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to stamp in the build check (X.Y.Z)
+        type: string
+        default: '0.0.1'
+env:
+  BUILD_TAG: ${{ github.event_name == 'push' && github.ref_name || format('v{0}', inputs.version) }}
 permissions:
   contents: read
 jobs:
+  # On a pushed tag the tap builds macOS itself.
+  macos:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: packaging/release.sh build "$BUILD_TAG" dist
   build:
     strategy:
       matrix:
@@ -19,18 +36,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: packaging/release.sh build "$GITHUB_REF_NAME" dist
+      - run: packaging/release.sh build "$BUILD_TAG" dist
         shell: bash
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.runner }}
           path: dist/
           if-no-files-found: error
-  publish:
+  check:
     needs: build
     runs-on: ubuntu-24.04
-    permissions:
-      contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -39,12 +54,28 @@ jobs:
       - name: Check the archives and Scoop manifest
         working-directory: dist
         run: |
-          base=graduate-${GITHUB_REF_NAME#v}
+          base=graduate-${BUILD_TAG#v}
           tar -xOzf "$base-linux-arm64.tar.gz" graduate | file - | grep -E 'ARM aarch64.*static'
           tar -xOzf "$base-linux-x86_64.tar.gz" graduate | file - | grep -E 'x86-64.*static'
           unzip -p "$base-windows-x86_64.zip" graduate.exe | file - | grep -E 'PE32\+ executable.*x86-64'
           sha256sum -- *.tar.gz *.zip graduate.json > SHA256SUMS
           test "$(jq -r '.architecture["64bit"].hash' graduate.json)" = "$(awk '/\.zip$/ {print $1}' SHA256SUMS)"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: checksums
+          path: dist/SHA256SUMS
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: check
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
       - name: Publish on the existing tag
         working-directory: dist
         env:
@@ -52,6 +83,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           tag=$GITHUB_REF_NAME
+          sha256sum -c SHA256SUMS
           set -- *.tar.gz *.zip graduate.json SHA256SUMS
           # An interrupted upload can leave a draft. Public assets stay put.
           if [[ $(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null) == true ]]; then

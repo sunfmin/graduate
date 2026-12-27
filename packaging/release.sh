@@ -2,6 +2,7 @@
 # sendoff and the tap build the universal binary and formula on macOS.
 # The tag workflow builds each Linux and Windows archive on its own runner.
 # The gate uses check for those targets and doctor for their compilers.
+# sendoff calls scoop after verifying and installing the release.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -56,7 +57,7 @@ fi
 ALL_IN_ONE="-p $NAME --all-features"
 
 usage() {
-    echo "usage: release.sh check | doctor | build <vX.Y.Z> <outdir>" >&2
+    echo "usage: release.sh check | doctor | build <vX.Y.Z> <outdir> | scoop <vX.Y.Z>" >&2
     exit 2
 }
 
@@ -350,6 +351,10 @@ doctor)
     [ $# -eq 1 ] || usage
     doctor
     echo "release: the cross-compilers are installed"
+    ;;
+scoop)
+    [ $# -eq 2 ] || usage
+    exec packaging/scoop.sh "$2"
     ;;
 build)
     [ $# -eq 3 ] || usage
