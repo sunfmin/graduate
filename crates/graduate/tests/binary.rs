@@ -506,11 +506,10 @@ fn script(path: &std::path::Path, body: &str) {
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
 }
 
-/// The parity map's `catalog:`, each entry `later:` the first issue of
-/// `product`.
+/// The parity map's `catalog:`, each entry owed by the same GitHub issue.
 fn catalog_later() -> String {
     let entries = graduate_core::catalog::ENTRIES.iter();
-    let places = entries.map(|entry| format!("  {}:\n    later: product#1\n", entry.id));
+    let places = entries.map(|entry| format!("  {}:\n    later: team/product#1\n", entry.id));
     format!("catalog:\n{}", places.collect::<String>())
 }
 
@@ -542,10 +541,14 @@ fn parity_product(name: &str) -> (Scratch, std::path::PathBuf) {
         catalog_later()
     );
     std::fs::write(product.join("graduate/parity.yaml"), map).unwrap();
-    let tracker = root.join("tracker");
+    let tracker = root.join("gh");
     script(
         &tracker,
-        r#"[ "$1 $2 $3 $4 $5" = "issue show product 1 --brief" ] && echo '{"status": "ready"}' || { echo '{"faults": [{"code": "no_issue"}]}'; exit 2; }"#,
+        r#"[ -f graduate/parity.yaml ] || exit 1
+case "$*" in
+    "issue list --state all --json number,state --limit 100"|"issue list --state all --json number,state --limit 100 --repo team/product") echo '[{"number":1,"state":"OPEN"}]' ;;
+    *) exit 1 ;;
+esac"#,
     );
     (product, tracker)
 }
@@ -560,7 +563,11 @@ fn parity(product: &std::path::Path, tracker: &std::path::Path) -> Command {
 #[test]
 fn parity_of_a_whole_map_exits_0_and_finds_a_closed_later_and_a_stale_to_exiting_1() {
     let (product, tracker) = parity_product("parity-whole");
-    let (answer, code) = run(parity(&product, &tracker));
+    let mut command = parity(&product, &tracker);
+    command
+        .env_remove("GRADUATE_TRACKER")
+        .env("PATH", tracker.parent().unwrap());
+    let (answer, code) = run(command);
     assert_eq!(code, 0, "a whole map: {answer}");
     assert_eq!(answer["findings"], serde_json::json!([]), "a whole map");
     assert_eq!(
@@ -579,7 +586,7 @@ fn parity_of_a_whole_map_exits_0_and_finds_a_closed_later_and_a_stale_to_exiting
     let (answer, code) = run(parity(&product, &tracker));
     assert_eq!(
         code, 1,
-        "a map with a closed later and a stale to: {answer}"
+        "a map with a missing issue and a stale to: {answer}"
     );
     let codes: Vec<_> = answer["findings"]
         .as_array()
@@ -601,8 +608,69 @@ fn parity_of_a_whole_map_exits_0_and_finds_a_closed_later_and_a_stale_to_exiting
             expect("no_place", "endpoint/meal/list"),
             expect("no_place", "flow/sign-in"),
         ],
-        "a map with a closed later and a stale to finds each",
+        "a map with a missing issue and a stale to finds each",
     );
+    assert!(
+        answer["findings"][1]["fix"]
+            .as_str()
+            .unwrap()
+            .contains("gh issue list")
+    );
+}
+
+#[test]
+fn parity_finds_an_older_issue_beyond_the_first_page() {
+    let (product, tracker) = parity_product("parity-pages");
+    let page: Vec<_> = (2..=101)
+        .map(|n| serde_json::json!({"number": n, "state": "OPEN"}))
+        .collect();
+    let page = serde_json::to_string(&page).unwrap();
+    script(
+        &tracker,
+        &format!(
+            r#"case "$8" in
+    100) echo '{page}' ;;
+    200) echo '[{{"number":1,"state":"OPEN"}}]' ;;
+    *) exit 1 ;;
+esac"#
+        ),
+    );
+    let (answer, code) = run(parity(&product, &tracker));
+    assert_eq!(code, 0, "{answer}");
+}
+
+#[test]
+fn parity_resolves_the_same_number_in_different_repositories_and_reads_old_references() {
+    let (product, tracker) = parity_product("parity-repos");
+    let map = product.join("graduate/parity.yaml");
+    let text = std::fs::read_to_string(&map).unwrap();
+    std::fs::write(
+        &map,
+        text.replace("later: product#1", "later: team/other#1"),
+    )
+    .unwrap();
+    script(
+        &tracker,
+        r#"case "$*" in
+    *" --repo team/product") echo '[{"number":1,"state":"OPEN"}]' ;;
+    *" --repo team/other") echo '[{"number":1,"state":"CLOSED"}]' ;;
+    *) exit 1 ;;
+esac"#,
+    );
+    let (answer, code) = run(parity(&product, &tracker));
+    assert_eq!(code, 1, "{answer}");
+    assert_eq!(answer["findings"].as_array().unwrap().len(), 1, "{answer}");
+    assert_eq!(answer["findings"][0]["code"], "closed_later");
+    assert!(
+        answer["findings"][0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("team/other#1")
+    );
+
+    std::fs::write(&map, text.replace("team/product#1", "product#1")).unwrap();
+    script(&tracker, r#"echo '{"status":"working"}'"#);
+    assert_eq!(run(parity(&product, &tracker)).1, 0);
 }
 
 #[test]
@@ -615,7 +683,7 @@ fn parity_with_a_tracker_that_cannot_answer_is_refused_and_exits_2() {
         (serde_json::json!("tracker_unreachable"), 2),
         "{answer}"
     );
-    script(&tracker, "echo 'database is locked' >&2; exit 1");
+    script(&tracker, "echo '[]'; echo 'GitHub unavailable' >&2; exit 1");
     let (answer, code) = run(parity(&product, &tracker));
     assert_eq!(
         (answer["faults"][0]["code"].clone(), code),
@@ -626,9 +694,15 @@ fn parity_with_a_tracker_that_cannot_answer_is_refused_and_exits_2() {
         answer["error"]
             .as_str()
             .unwrap()
-            .contains("database is locked"),
+            .contains("GitHub unavailable"),
         "{answer}"
     );
+    for malformed in ["not JSON", "[{}]", r#"[{"number":1,"state":"OTHER"}]"#] {
+        script(&tracker, &format!("echo '{malformed}'"));
+        let (answer, code) = run(parity(&product, &tracker));
+        assert_eq!(code, 2, "{answer}");
+        assert_eq!(answer["faults"][0]["code"], "tracker_unreachable");
+    }
 }
 
 #[test]
@@ -821,7 +895,7 @@ fn account_product(name: &str) -> (Scratch, String, std::path::PathBuf, std::pat
     let tracker = product.parent().unwrap().join("tracker");
     script(
         &tracker,
-        r#"case "$4" in 1) echo '{"status": "ready"}';; 2) echo '{"status": "closed"}';; *) echo '{"faults": [{"code": "no_issue"}]}'; exit 2;; esac"#,
+        r#"echo '[{"number":1,"state":"OPEN"},{"number":2,"state":"CLOSED"}]'"#,
     );
     (product, commit, tracker, ledger)
 }
@@ -1003,10 +1077,11 @@ fn version_and_help_say_the_release_the_tracker_and_the_docfit_ignore() {
     let parity = said(&["parity", "--help"]);
     for said in [
         "GRADUATE_TRACKER",
-        "issue show <checkout> <n> --brief",
-        r#"{"status": "closed"}"#,
-        r#"{"status": "open"}"#,
-        r#"{"faults": [{"code": "no_issue"}]}"#,
+        "gh issue list --state all --json number,state",
+        "--repo",
+        r#"{"number": 7, "state": "CLOSED"}"#,
+        r#"{"number": 1, "state": "OPEN"}"#,
+        "no_issue",
     ] {
         assert!(
             parity.contains(said),

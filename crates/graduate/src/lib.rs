@@ -87,7 +87,7 @@ enum Command {
     /// - A `{const:CONFIG}` that pins another demo or commit is refused: to move the pin, edit that file.
     /// - `--dry-run` decides from the files alone: it neither clones nor checks that the commit exists.
     /// - It answers no `undo`: everything it writes is uncommitted in the product's git, which takes it back (`git status`, then `git clean` or `git checkout`), and `.work/` is fetched again whenever it is missing. `agent-cli.toml` declares this as a departure from agent-cli's `state` rule, decided in `docs/adr/0003-init-is-undone-by-git.md`.
-    /// - In a product that runs docfit, `{const:PARITY}`'s `later:` refs are red under its `local_ref`: ignore the map in `docfit.toml`, as [the files](help:formats) show.
+    /// - Use `owner/repo#number` for `later:` so docfit can distinguish GitHub issues from local references. See [the files](help:formats) for older maps.
     #[command(next_help_heading = "Run by the agent", verbatim_doc_comment)]
     Init {
         /// The demo, as `<git-url>@<commit>`: any URL `git clone` takes, and the commit in full. Without it, the demo `{const:CONFIG}` pins.
@@ -108,7 +108,7 @@ enum Command {
     Inventory(InventoryCommand),
     /// Checks that every demo item, surface item and catalog entry has exactly one place in the parity map, and answers every finding with its fix.
     ///
-    /// Run it once `graduate inventory check` finds nothing, and again after each change to `{const:PARITY}` or to the product, until it finds nothing. It reads, in `--dir`, `{const:CONFIG}`, `{const:INVENTORY}` and `{const:PARITY}` ([the files](help:formats)); it reads the product's **surface** by running the commands `[surface]` names in `--dir` (`server`, the server's OpenAPI document; `app`, the app's inventory) and listing the directories under `{const:FLOWS}/`; it looks for each `adr:` file, and asks the tracker, `{const:TRACKER} issue show <checkout> <n> --brief`, the state of each `later:` issue. It writes nothing.
+    /// Run it after `graduate inventory check` and after each change to `{const:PARITY}` or the product. In `--dir` it reads `{const:CONFIG}`, `{const:INVENTORY}` and `{const:PARITY}` ([the files](help:formats)). It reads the product's **surface** from the commands in `[surface]` (`server` for OpenAPI and `app` for the app's inventory) and the directories under `{const:FLOWS}/`. It looks for each `adr:` file and checks each `later:` issue with `{const:TRACKER} issue list --state all --json number,state`. It writes nothing.
     ///
     /// The surface's names, each one a `to:` may name ([the model](help:model)):
     ///
@@ -135,12 +135,13 @@ enum Command {
     ///
     /// ## What trips you up
     ///
-    /// - A tracker that cannot be asked, or answers no state, refuses the whole run (`tracker_unreachable`): a `later:` is never passed unasked. `{const:TRACKER_VAR}` names another tracker to ask in its place, a stand-in among them. It is run as `<tracker> issue show <checkout> <n> --brief`, and only the JSON object it prints on stdout is read, never its exit code: `{"status": "closed"}` is closed (`closed_later`), any other `status`, `{"status": "open"}` for one, is open, and `{"faults": [{"code": "no_issue"}]}` is an issue it lacks (`no_issue`). Anything else is no state. A stand-in that answers issue 7 closed, 9 missing and every other open:
+    /// - Write `later: owner/repo#number`. graduate passes `--repo owner/repo` and raises `--limit` as needed to find older issues. It checks older `checkout#number` references in the product's own repository. A closed issue gives `closed_later`, an absent one `no_issue`. A failed command or unreadable list refuses the run with `tracker_unreachable`.
+    /// - `{const:TRACKER_VAR}` can name a stand-in for `{const:TRACKER}`. This one answers issue 1 open, issue 7 closed and all others missing.
     ///
     ///   ```sh
     ///   #!/bin/sh
-    ///   # $1 $2 $3 $4 $5: issue show <checkout> <n> --brief
-    ///   case "$4" in 7) echo '{"status": "closed"}';; 9) echo '{"faults": [{"code": "no_issue"}]}';; *) echo '{"status": "open"}';; esac
+    ///   [ "$1 $2" = "issue list" ] || exit 1
+    ///   echo '[{"number": 1, "state": "OPEN"}, {"number": 7, "state": "CLOSED"}]'
     ///   ```
     /// - A `[surface]` command runs with its words split at spaces, no shell; a program with a `/` in it is taken from the product's top. One that fails refuses the run (`surface_unreadable`); one not set adds nothing, so every `to:` of its kind is stale.
     /// - A catalog entry past `[catalog] version` is `unanswered` whatever its entry says: answer it, then raise the version.

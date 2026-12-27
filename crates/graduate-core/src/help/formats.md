@@ -45,7 +45,7 @@ items:
 
 ## `{const:PARITY}`
 
-Where each item goes: under `demo:` each demo item, under `product:` each surface item no `to:` names, under `catalog:` each entry of [the catalog](help:catalog). An entry has exactly one of `to:`, `dropped:` with `adr:`, `added:` with `adr:` (product items only), and `later:`, an issue as `<checkout>#<n>`. A `to:` names the surface as `graduate parity --help` lists it. A `flow`'s `to:` also names, as `flow/<name>`, the trot flow under `{const:FLOWS}/<name>/` that walks it on the product, which `graduate coverage` holds it to.
+Where each item goes: under `demo:` each demo item, under `product:` each surface item no `to:` names, under `catalog:` each entry of [the catalog](help:catalog). An entry has exactly one of `to:`, `dropped:` with `adr:`, `added:` with `adr:` (product items only), and `later:` with an open GitHub issue as `owner/repo#number` or its `https://github.com/owner/repo/issues/number` URL. A `to:` names the surface as `graduate parity --help` lists it. A `flow`'s `to:` also names, as `flow/<name>`, the trot flow under `{const:FLOWS}/<name>/` that walks it on the product, which `graduate coverage` holds it to.
 
 ```yaml
 demo:
@@ -57,7 +57,7 @@ demo:
     dropped: Recipes are scaled on the server from the household record.
     adr: docs/adr/0004-servings-on-server.md
   integration/push:
-    later: mealproduct#12
+    later: someone/mealproduct#12
   endpoint/status:
     to: [endpoint/healthz]
 product:
@@ -69,7 +69,7 @@ catalog:
     to: [screen/SignIn#apple]
 ```
 
-Each `later:` cites the local tracker, so a product that runs docfit finds the map red under its `local_ref` the first time a `later:` is added. The map is data: graduate reads it, and `graduate parity` asks the tracker for each ref's state. So the product's `docfit.toml` ignores it, in the list before its first table:
+Older `checkout#number` references resolve in the product's GitHub repository. Replace them with qualified references to avoid docfit's `local_ref` finding. Once the map uses qualified references throughout, remove this old exception from `docfit.toml` if present.
 
 ```toml
 ignore = ["graduate/parity.yaml"]

@@ -3,6 +3,7 @@
 //! tracker the state of each `later:` issue, then asks the pure crate.
 
 use std::{
+    collections::BTreeMap,
     ffi::OsString,
     fs, io,
     path::Path,
@@ -13,7 +14,7 @@ use graduate_core::{
     Answer, Fault, Refusal,
     config::{self, Config},
     inventory::Inventory,
-    parity::{self, Against, Issue, Parity, Seen},
+    parity::{self, Against, Issue, Parity, Seen, State},
     surface::{FLOWS, Surface},
 };
 
@@ -63,12 +64,16 @@ pub(crate) fn read(dir: &Path) -> Result<Read, Fault> {
             seen.adrs.insert(adr.to_owned());
         }
     }
-    let tracker = std::env::var_os(parity::TRACKER_VAR)
-        .filter(|tracker| !tracker.is_empty())
-        .unwrap_or_else(|| OsString::from(parity::TRACKER));
-    for issue in issues {
-        let state = ask(&tracker, &issue)?;
-        seen.issues.insert(issue, state);
+    let mut repos = BTreeMap::<_, Vec<_>>::new();
+    for issue in &issues {
+        repos.entry(issue.repo()).or_default().push(issue);
+    }
+    for (repo, wanted) in repos {
+        let states = ask(dir, repo, &wanted)?;
+        for issue in wanted {
+            let state = states.get(&issue.number).copied().unwrap_or(State::Missing);
+            seen.issues.insert(issue.clone(), state);
+        }
     }
     Ok(Read {
         config,
@@ -145,33 +150,62 @@ fn run(dir: &Path, key: &str, line: &str) -> Result<String, Fault> {
         .map_err(|_| unreadable(key, line, "it printed what is not UTF-8"))
 }
 
-/// Asks `tracker` the state of `issue`, refused where it cannot answer.
-fn ask(tracker: &OsString, issue: &Issue) -> Result<parity::State, Fault> {
+/// List once per repository. A full page can hide older issues, so widen
+/// the list until it includes every requested number or reaches the end.
+fn ask(dir: &Path, repo: Option<&str>, wanted: &[&Issue]) -> Result<BTreeMap<u64, State>, Fault> {
+    let tracker = std::env::var_os(parity::TRACKER_VAR)
+        .filter(|tracker| !tracker.is_empty())
+        .unwrap_or_else(|| OsString::from(parity::TRACKER));
     let unreachable = |why: String| Fault {
         code: Refusal::TrackerUnreachable,
         message: format!(
-            "the tracker `{}` could not say the state of {issue}: {why}",
-            tracker.to_string_lossy()
+            "`{}` could not list issues for {}: {why}",
+            tracker.to_string_lossy(),
+            repo.unwrap_or("the product")
         ),
         fix: format!(
-            "run graduate where `{} issue show <checkout> <n> --brief` answers, or set {} to a tracker that answers so",
+            "check `{} issue list --state all{}` in the product or set {} to a compatible program",
             parity::TRACKER,
+            repo.map(|name| format!(" --repo {name}"))
+                .unwrap_or_default(),
             parity::TRACKER_VAR
         ),
     };
-    let output = Command::new(tracker)
-        .args([
-            "issue",
-            "show",
-            &issue.checkout,
-            &issue.number.to_string(),
-            "--brief",
-        ])
-        .output()
-        .map_err(|e| unreachable(format!("it does not start: {e}")))?;
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    parity::state(&stdout)
-        .ok_or_else(|| unreachable(format!("it answered no state: {}", said(&output))))
+    let mut limit = 100_usize;
+    loop {
+        let mut command = Command::new(&tracker);
+        command
+            .current_dir(dir)
+            .args(["issue", "list", "--state", "all", "--json", "number,state"])
+            .arg("--limit")
+            .arg(limit.to_string());
+        if let Some(repo) = repo {
+            command.args(["--repo", repo]);
+        }
+        let output = command.output().map_err(|e| unreachable(e.to_string()))?;
+        if !output.status.success() {
+            return Err(unreachable(said(&output)));
+        }
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let Some(states) = parity::issue_list(&stdout) else {
+            if repo.is_none()
+                && let [issue] = wanted
+                && let Some(state) = parity::state(&stdout)
+            {
+                return Ok(BTreeMap::from([(issue.number, state)]));
+            }
+            return Err(unreachable(format!(
+                "invalid issue list: {}",
+                said(&output)
+            )));
+        };
+        if states.len() < limit || wanted.iter().all(|i| states.contains_key(&i.number)) {
+            return Ok(states);
+        }
+        limit = limit
+            .checked_mul(2)
+            .ok_or_else(|| unreachable("issue list too long".into()))?;
+    }
 }
 
 /// What a command said: its stderr, else its stdout, cut to a line's length.

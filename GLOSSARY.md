@@ -44,7 +44,7 @@ What every product needs before it ships, whatever its demo did, compiled into g
 _Avoid_: checklist, requirements
 
 **parity map**:
-graduate/parity.yaml: each item's one place, `to:`, `dropped:` or `added:` with `adr:`, or `later:` with an issue.
+graduate/parity.yaml: each item's one place, `to:`, `dropped:` or `added:` with `adr:`, or `later:` with an open GitHub issue.
 
 **gap**:
 What graduate finds unaccounted for: an item with no place or two, a place that names nothing, or a demo file neither cited nor ignored.
@@ -54,5 +54,5 @@ _Avoid_: finding, diff
 A flow's `to:` is verified once each trot flow it names was last replayed green on the product as it is now, a screen's once the app's inventory has each screen and identifier it names; declared until then. `graduate coverage` answers which.
 
 **task**:
-A gap as `graduate next` answers it: one change that lands alone, in the form factorium's idle runs file, which files it as an issue.
+One change that can land on its own. `graduate next` gives the evidence, steps and acceptance criteria for each gap.
 _Avoid_: ticket, todo

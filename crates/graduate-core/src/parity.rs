@@ -15,10 +15,10 @@ use crate::{
     surface::{self, Surface},
 };
 
-/// The environment variable that names the tracker in place of factorium.
+/// The environment variable that names a stand-in for the GitHub CLI.
 pub const TRACKER_VAR: &str = "GRADUATE_TRACKER";
-/// The tracker asked for each `later:` issue, where `TRACKER_VAR` is unset.
-pub const TRACKER: &str = "factorium";
+/// The program that lists `later:` issues when `TRACKER_VAR` is unset.
+pub const TRACKER: &str = "gh";
 /// What `graduate parity` finds unaccounted for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, agent_help::Help)]
 #[serde(rename_all = "snake_case")]
@@ -37,7 +37,7 @@ pub enum Flaw {
     NoAdr,
     /// An `adr:` names no file of the product.
     NoAdrFile,
-    /// A `later:` is not an issue as `<checkout>#<n>`.
+    /// A `later:` needs a GitHub issue reference such as `<owner>/<repo>#<n>`.
     BadLater,
     /// A `later:` issue is closed: the item takes its real place now.
     ClosedLater,
@@ -222,7 +222,7 @@ fn bad_map(why: String) -> Fault {
     }
 }
 
-/// An issue of the tracker, as a `later:` names it: `<checkout>#<n>`.
+/// A GitHub issue named by `later:`. Older maps have only a checkout name.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Issue {
     pub checkout: String,
@@ -230,12 +230,28 @@ pub struct Issue {
 }
 
 impl Issue {
-    /// Reads `<checkout>#<n>`: a checkout of letters, digits, `-`, `_` and
-    /// `.`, and a number from 1.
+    /// Reads `owner/repo#n`, its GitHub URL, or an older `checkout#n`.
     pub fn parse(text: &str) -> Option<Issue> {
-        let (checkout, number) = text.trim().split_once('#')?;
-        let plain = |b: u8| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.');
-        if checkout.is_empty() || !checkout.bytes().all(plain) {
+        let text = text.trim();
+        let (checkout, number) = match text.strip_prefix("https://github.com/") {
+            Some(path) => {
+                let (repo, number) = path.split_once("/issues/")?;
+                repo.split_once('/')?;
+                (repo, number)
+            }
+            None => text.split_once('#')?,
+        };
+        let plain = |part: &str| {
+            !part.is_empty()
+                && part
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
+        };
+        let valid = match checkout.split_once('/') {
+            Some((owner, repo)) => plain(owner) && plain(repo) && !owner.starts_with('-'),
+            None => plain(checkout),
+        };
+        if !valid {
             return None;
         }
         if number.is_empty() || !number.bytes().all(|b| b.is_ascii_digit()) {
@@ -249,6 +265,11 @@ impl Issue {
             checkout: checkout.to_owned(),
             number,
         })
+    }
+
+    /// A checkout-only reference uses the product's repository in `--dir`.
+    pub fn repo(&self) -> Option<&str> {
+        self.checkout.contains('/').then_some(&self.checkout)
     }
 }
 
@@ -267,9 +288,26 @@ pub enum State {
     Missing,
 }
 
-/// The state in what the tracker printed for `issue show <checkout> <n>
-/// --brief`: its `status`, `closed` or any other; or a refusal whose code is
-/// `no_issue`. Anything else is no answer.
+/// The GitHub CLI lists open and closed issues together. A malformed list
+/// cannot establish that an issue is missing.
+pub fn issue_list(stdout: &str) -> Option<BTreeMap<u64, State>> {
+    let top = json(stdout).ok()?;
+    let mut states = BTreeMap::new();
+    for issue in top.as_vec()? {
+        let number = u64::try_from(issue["number"].as_i64()?).ok()?;
+        let state = match issue["state"].as_str()? {
+            "OPEN" => State::Open,
+            "CLOSED" => State::Closed,
+            _ => return None,
+        };
+        if number == 0 || states.insert(number, state).is_some() {
+            return None;
+        }
+    }
+    Some(states)
+}
+
+/// A single issue recorded by the old tracker, including a `no_issue` refusal.
 pub fn state(stdout: &str) -> Option<State> {
     let top = json(stdout).ok()?;
     if let Some(status) = top["status"].as_str() {
@@ -526,8 +564,8 @@ fn check_later(id: &str, later: &str, seen: &Seen, findings: &mut Vec<Found>) {
         findings.push(found(
             Flaw::BadLater,
             id,
-            format!("{id} is `later: {later}`, not an issue as `<checkout>#<n>`"),
-            "name the issue that brings it as `<checkout>#<n>`, as factorium numbers it",
+            format!("{id} has an invalid GitHub issue reference `later: {later}`"),
+            "name the GitHub issue as `<owner>/<repo>#<n>`",
         ));
         return;
     };
@@ -541,8 +579,8 @@ fn check_later(id: &str, later: &str, seen: &Seen, findings: &mut Vec<Found>) {
         Some(State::Missing) => findings.push(found(
             Flaw::NoIssue,
             id,
-            format!("{id} is `later: {issue}`, which the tracker does not have"),
-            "name an issue the tracker has: `factorium issue list <checkout>` lists them",
+            format!("{id} is `later: {issue}`, which GitHub does not list"),
+            &format!("use `{TRACKER} issue list` to find an open issue and name it as `<owner>/<repo>#<n>`"),
         )),
         _ => {}
     }
@@ -851,6 +889,11 @@ mod tests {
             "pro duct#1",
             "product#x",
             "product#+1",
+            "/product#1",
+            "owner/#1",
+            "owner/team/product#1",
+            "owner/product#0",
+            "https://github.com/owner/product/pull/1",
         ] {
             let map = servings(&format!("    later: \"{later}\"\n"));
             rows.push((later, map, flaw(Flaw::BadLater, "rule/servings")));
@@ -868,11 +911,11 @@ mod tests {
 
     #[test]
     fn the_issues_to_ask_are_those_that_read_and_the_adrs_those_in_the_product() {
-        let parity = Parity::read("demo:\n  a/b:\n    later: x#2\n  a/c:\n    later: \"x#\"\n    adr: /etc/passwd\nproduct:\n  e/f:\n    adr: docs/a.md\n    later: x#2\n").unwrap();
+        let parity = Parity::read("demo:\n  a/b:\n    later: x#2\n  a/c:\n    later: \"x#\"\n    adr: /etc/passwd\n  a/d:\n    later: team/repo#12\nproduct:\n  e/f:\n    adr: docs/a.md\n    later: x#2\n  e/g:\n    later: https://github.com/team/repo/issues/12\n").unwrap();
         let (adrs, issues) = parity.to_read();
         assert_eq!(adrs.into_iter().collect::<Vec<_>>(), ["docs/a.md"]);
         let issues: Vec<String> = issues.iter().map(Issue::to_string).collect();
-        assert_eq!(issues, ["x#2"]);
+        assert_eq!(issues, ["team/repo#12", "x#2"]);
     }
 
     #[test]
