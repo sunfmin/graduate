@@ -10,7 +10,9 @@ brew install sunfmin/tap/graduate
 
 ## Use
 
-`graduate --help` is the manual, and its only copy: it lists every command, and `graduate <command> --help` says what one reads, writes and answers. Every command answers one JSON object on stdout; `graduate doctor` says whether this machine can run it.
+`graduate --help` is the manual. `graduate <command> --help` says what each command reads, writes and answers. Start with `graduate doctor` on a new machine.
+
+Commands return JSON by default. Use `graduate next --plan` for gaps and `graduate parity --plan` for work owed by open GitHub issues. Both print plans for the director to submit with `ringmaster plan`.
 
 An agent that works with the tool is sent to its help by [the skill](skills/graduate/SKILL.md).
 

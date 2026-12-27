@@ -49,6 +49,14 @@ pub fn check(dir: &Path) -> Result<Answer, Fault> {
     Ok(read(dir)?.check())
 }
 
+/// `graduate parity --plan` shares the map and issue lookups with the check.
+pub fn plan(dir: &Path) -> Result<Answer, Fault> {
+    let read = read(dir)?;
+    Ok(Answer::Plan {
+        plan: graduate_core::plan::owed(&read.parity, &read.seen),
+    })
+}
+
 /// Reads the pin, the inventory and the map, reads the surface from the
 /// product, looks for each `adr:`, and asks the tracker of each `later:`.
 pub(crate) fn read(dir: &Path) -> Result<Read, Fault> {

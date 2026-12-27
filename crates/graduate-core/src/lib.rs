@@ -16,6 +16,7 @@ pub mod init;
 pub mod inventory;
 pub mod next;
 pub mod parity;
+pub mod plan;
 pub mod report;
 pub mod surface;
 
@@ -76,6 +77,8 @@ pub enum Request {
     InventoryCheck { dir: String },
     /// `graduate parity`: the product's directory.
     Parity { dir: String },
+    /// `graduate parity --plan`: work owed by open issues.
+    ParityPlan { dir: String },
     /// `graduate coverage`: the product's directory.
     Coverage { dir: String },
     /// `graduate report`: the product's directory, and the page to write,
@@ -83,9 +86,11 @@ pub enum Request {
     Report { dir: String, out: Option<String> },
     /// `graduate next`: the product's directory, and whether every task.
     Next { dir: String, all: bool },
+    /// `graduate next --plan`: all the tasks of `next --all`.
+    NextPlan { dir: String },
 }
 
-/// What a command answers: the one JSON object it prints.
+/// What a command answers. The binary prints a plan as plain text.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Answer {
@@ -136,6 +141,8 @@ pub enum Answer {
         counts: std::collections::BTreeMap<next::TaskKind, usize>,
         next: String,
     },
+    /// A ringmaster plan, empty when there is no task.
+    Plan { plan: String },
     /// `doctor`'s answer: each finding with its fix.
     Doctor { findings: Vec<Finding> },
     /// `init`'s answer: whether it changed the product, the files it wrote

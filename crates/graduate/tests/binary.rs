@@ -900,19 +900,128 @@ fn account_product(name: &str) -> (Scratch, String, std::path::PathBuf, std::pat
     (product, commit, tracker, ledger)
 }
 
-/// `graduate <args> --dir <product>`, asking `tracker`: its answer and exit
-/// code.
-fn in_product(
-    args: &[&str],
-    product: &std::path::Path,
-    tracker: &std::path::Path,
-) -> (serde_json::Value, i32) {
+/// `graduate <args> --dir <product>`, asking `tracker`.
+fn in_dir(args: &[&str], product: &std::path::Path, tracker: &std::path::Path) -> Command {
     let mut command = isolated(binary(args), product);
     command
         .arg("--dir")
         .arg(product)
         .env("GRADUATE_TRACKER", tracker);
-    run(command)
+    command
+}
+
+fn in_product(
+    args: &[&str],
+    product: &std::path::Path,
+    tracker: &std::path::Path,
+) -> (serde_json::Value, i32) {
+    run(in_dir(args, product, tracker))
+}
+
+/// Inspect the plan as text. Submitting it would start real workers.
+fn plan(args: &[&str], product: &std::path::Path, tracker: &std::path::Path) -> String {
+    let output = in_dir(args, product, tracker)
+        .arg("--plan")
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    assert!(output.stderr.is_empty(), "{output:?}");
+    String::from_utf8(output.stdout).unwrap()
+}
+
+#[test]
+fn next_plan_carries_every_json_task_in_order_with_unique_plain_names() {
+    let (product, _, tracker, _) = account_product("next-plan");
+    let (answer, code) = in_product(&["next", "--all"], &product, &tracker);
+    assert_eq!(code, 0, "{answer}");
+    let output = plan(&["next"], &product, &tracker);
+    assert_eq!(output, plan(&["next", "--all"], &product, &tracker));
+    let tasks = answer["tasks"].as_array().unwrap();
+    let blocks: Vec<_> = output
+        .strip_prefix("=== ")
+        .unwrap()
+        .split("\n=== ")
+        .collect();
+    assert_eq!(blocks.len(), tasks.len(), "{output}");
+    let mut names = std::collections::BTreeSet::new();
+    for (block, task) in blocks.iter().zip(tasks) {
+        let (head, body) = block.split_once("\n\n").unwrap();
+        let mut lines = head.lines();
+        let name = lines.next().unwrap();
+        assert!(!name.is_empty() && names.insert(name), "{head}");
+        assert!(name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'));
+        let files = task["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| s.as_str().unwrap())
+            .collect::<Vec<_>>()
+            .join(", ");
+        assert_eq!(lines.next().unwrap(), format!("files: {files}"));
+        assert_eq!(
+            lines.next().unwrap(),
+            format!("kind: {}", task["kind"].as_str().unwrap())
+        );
+        assert_eq!(lines.next(), None);
+        assert!(
+            body.contains("Read") && body.contains("graduate/"),
+            "{body}"
+        );
+        for field in ["summary", "steps", "accept"] {
+            assert!(body.contains(task[field].as_str().unwrap()), "{body}");
+        }
+        for item in task["evidence"].as_array().unwrap() {
+            assert!(body.contains(item.as_str().unwrap()), "{body}");
+        }
+    }
+}
+
+#[test]
+fn parity_plan_groups_open_items_by_issue_and_skips_closed_or_missing_issues() {
+    let (product, tracker) = parity_product("parity-plan");
+    let map = product.join("graduate/parity.yaml");
+    let text = std::fs::read_to_string(&map).unwrap();
+    let text = text.replace(
+        "later: product#1",
+        "later: https://github.com/team/product/issues/1",
+    );
+    std::fs::write(&map, &text).unwrap();
+    let output = plan(&["parity"], &product, &tracker);
+    assert_eq!(output.matches("=== ").count(), 1, "{output}");
+    for part in [
+        "files: graduate/parity.yaml\nkind: owed\n\n",
+        "team/product#1",
+        "gh issue view 1 --repo team/product",
+        "flow/swap-meal",
+        "account/apple",
+        "graduate parity",
+    ] {
+        assert!(output.contains(part), "missing {part} in {output}");
+    }
+    script(&tracker, r#"echo '[{"number":1,"state":"CLOSED"}]'"#);
+    assert_eq!(plan(&["parity"], &product, &tracker), "");
+    script(&tracker, "echo '[]'");
+    assert_eq!(plan(&["parity"], &product, &tracker), "");
+    script(&tracker, "echo 'offline' >&2; exit 1");
+    let refused = in_dir(&["parity", "--plan"], &product, &tracker)
+        .output()
+        .unwrap();
+    assert_eq!(refused.status.code(), Some(2));
+    assert!(refused.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("tracker_unreachable"));
+    std::fs::write(&map, "demo: {}\n").unwrap();
+    assert_eq!(plan(&["parity"], &product, &tracker), "");
+    assert_eq!(run(parity(&product, &tracker)).1, 1);
+}
+
+#[test]
+fn a_plan_pipe_never_receives_a_refusal() {
+    for command in ["next", "parity"] {
+        let output = binary(&[command, "--plan", "--unknown"]).output().unwrap();
+        assert_eq!(output.status.code(), Some(2));
+        assert!(output.stdout.is_empty(), "{output:?}");
+        assert!(String::from_utf8_lossy(&output.stderr).contains("usage"));
+    }
 }
 
 #[test]
@@ -1046,6 +1155,7 @@ fn next_all_answers_a_task_of_each_gap_and_none_once_all_are_closed() {
         serde_json::json!({"uncovered": 0, "unplaced": 0, "declared": 0, "closed-later": 0}),
         "no task counts none of any kind"
     );
+    assert_eq!(plan(&["next"], &product, &tracker), "");
     assert!(
         answer["next"]
             .as_str()
@@ -1074,6 +1184,16 @@ fn version_and_help_say_the_release_the_tracker_and_the_docfit_ignore() {
     assert!(formats.contains("local_ref"), "{formats}");
     let init = said(&["init", "--help"]);
     assert!(init.contains("docfit"), "{init}");
+    for command in ["next", "parity"] {
+        let help = said(&[command, "--help"]);
+        assert!(
+            help.contains(&format!(
+                "graduate {command} --plan | ringmaster plan --crew '"
+            )),
+            "{help}"
+        );
+        assert!(help.contains("--plan-file -"), "{help}");
+    }
     let parity = said(&["parity", "--help"]);
     for said in [
         "GRADUATE_TRACKER",

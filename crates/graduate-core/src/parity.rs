@@ -136,7 +136,7 @@ impl Parity {
     }
 
     /// Every entry of every side, with its side.
-    fn entries(&self) -> impl Iterator<Item = (Side, &(String, Entry))> {
+    pub(crate) fn entries(&self) -> impl Iterator<Item = (Side, &(String, Entry))> {
         let demo = self.demo.iter().map(|e| (Side::Demo, e));
         let product = self.product.iter().map(|e| (Side::Product, e));
         let catalog = self.catalog.iter().map(|e| (Side::Catalog, e));

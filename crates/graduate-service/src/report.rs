@@ -47,3 +47,10 @@ pub fn next(dir: &Path, all: bool) -> Result<Answer, Fault> {
     let tasks = next::tasks(&account(dir)?);
     Ok(next::answer(tasks, all, format!("{BINARY} {VERSION}")))
 }
+
+/// `graduate next --plan` uses the same tasks as `graduate next --all`.
+pub fn plan(dir: &Path) -> Result<Answer, Fault> {
+    Ok(Answer::Plan {
+        plan: graduate_core::plan::gaps(&next::tasks(&account(dir)?)),
+    })
+}

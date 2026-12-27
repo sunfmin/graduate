@@ -1,5 +1,4 @@
-//! What `graduate next` decides: each gap of a product's account as a task,
-//! in the form factorium's idle runs file. graduate never files one itself.
+//! Each gap in a product's account becomes a task for JSON or a ringmaster plan.
 
 use std::collections::BTreeMap;
 

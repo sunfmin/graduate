@@ -30,9 +30,11 @@ pub fn handle(request: Request) -> Answer {
         Request::Init { demo, dir, dry_run } => initialise(demo, Path::new(&dir), dry_run),
         Request::InventoryCheck { dir } => check_inventory(Path::new(&dir)),
         Request::Parity { dir } => parity::check(Path::new(&dir)),
+        Request::ParityPlan { dir } => parity::plan(Path::new(&dir)),
         Request::Coverage { dir } => coverage::check(Path::new(&dir)),
         Request::Report { dir, out } => report::write(Path::new(&dir), out.as_deref()),
         Request::Next { dir, all } => report::next(Path::new(&dir), all),
+        Request::NextPlan { dir } => report::plan(Path::new(&dir)),
     };
     answered.unwrap_or_else(|fault| Answer::refused(vec![fault]))
 }

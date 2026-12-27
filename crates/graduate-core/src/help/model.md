@@ -39,4 +39,4 @@ A `to:` names what exists, not what works. A `flow`'s `to:` is **verified** when
 
 ## Who acts
 
-graduate never files an issue. `graduate next --all` answers each gap as a task, in the form factorium's idle runs file, and graduate asks factorium for the state of each `later:` issue. `graduate report` writes the whole account on one page.
+`graduate next --plan` lists the gaps. `graduate parity --plan` lists work owed by open GitHub issues. The director can pass either plan to `ringmaster plan`. graduate never starts workers or files issues. `graduate report` writes the whole account on one page.

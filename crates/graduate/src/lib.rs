@@ -26,7 +26,7 @@ compile_error!("no transport: build with the feature `local`");
 
 /// graduate: holds a product to account for the demo it graduates from, so every thing the demo does is taken over, dropped by a decision, or owed by an issue.
 ///
-/// Every command prints one JSON object on stdout. A refused command prints `{"error": "…", "faults": [{"code", "message", "fix"}]}` and exits non-zero; its codes:
+/// Commands print one JSON object on stdout by default. `next --plan` and `parity --plan` print a ringmaster plan instead. A refusal prints `{"error": "…", "faults": [{"code", "message", "fix"}]}` and exits non-zero. Its codes are listed below.
 ///
 /// {table:refusal}
 ///
@@ -133,6 +133,12 @@ enum Command {
     ///
     /// {table:parity_flaw}
     ///
+    /// ## Plan the work owed
+    ///
+    /// `--plan` prints one task per open GitHub issue, grouping all its `later:` items. It exits 0 with empty stdout if none are open. Refusals go to stderr. Use `graduate next --plan` for gaps, including closed or missing issues. Only the director submits a plan from the product's directory in Rex.
+    ///
+    /// `graduate parity --plan | ringmaster plan --crew 'work owed' --plan-file -`
+    ///
     /// ## What trips you up
     ///
     /// - Write `later: owner/repo#number`. graduate passes `--repo owner/repo` and raises `--limit` as needed to find older issues. It checks older `checkout#number` references in the product's own repository. A closed issue gives `closed_later`, an absent one `no_issue`. A failed command or unreadable list refuses the run with `tracker_unreachable`.
@@ -150,6 +156,9 @@ enum Command {
         /// The product's repository.
         #[arg(long, default_value = ".", verbatim_doc_comment)]
         dir: String,
+        /// Print a ringmaster plan for open `later:` issues.
+        #[arg(long, verbatim_doc_comment)]
+        plan: bool,
     },
     /// Answers which demo flows and screens the product's `to:` is verified for, and what each declared one lacks.
     ///
@@ -227,13 +236,14 @@ enum Command {
         #[arg(long, verbatim_doc_comment)]
         out: Option<String>,
     },
-    /// Answers each gap as a task, in the form factorium's idle runs file; graduate never files one itself.
+    /// Answers each gap as a task. graduate never files issues or starts workers.
     ///
-    /// Without `--all` it answers the first task only. It reads what `graduate report` reads, and writes nothing. In the product's `factorium.toml`, `[idle]` runs it beside the fits, which file each task as an issue:
+    /// By default it answers the first task. `--all` answers every task as JSON. `--plan` prints the same tasks as a ringmaster plan, with empty stdout and exit 0 when there are none. Refusals in plan mode go to stderr. It reads what `graduate report` reads and writes nothing.
     ///
-    /// ```text
-    /// [idle]
-    /// tasks = "graduate --version && graduate next --all"
+    /// The director can submit the plan from the product's directory in Rex. Track work for later in a GitHub issue and name it in `{const:PARITY}`. `graduate parity --plan` lists that work.
+    ///
+    /// ```sh
+    /// graduate next --plan | ringmaster plan --crew 'graduate gaps' --plan-file -
     /// ```
     ///
     /// A task is one change that lands alone. Its kinds, in the order answered:
@@ -259,6 +269,9 @@ enum Command {
         dir: String,
         #[command(flatten)]
         all: agent_help::All,
+        /// Print all tasks as a ringmaster plan.
+        #[arg(long, verbatim_doc_comment)]
+        plan: bool,
     },
     /// Shows one topic of this manual, or all of it.
     ///
@@ -336,7 +349,7 @@ fn help() -> Help {
         .constant("REPORT_OUT", report::OUT)
 }
 
-/// What the binary prints: Markdown help, or one JSON answer.
+/// Help or the result of a command.
 enum Printed {
     Help(String),
     Answer(Answer),
@@ -345,8 +358,16 @@ enum Printed {
 /// Runs `graduate` with `args`, its own name first: prints its one answer on
 /// stdout and returns its exit code.
 pub fn main(args: impl IntoIterator<Item = OsString>) -> ExitCode {
+    // Keep even argument errors out of the plan pipe, before clap has a command.
+    let args: Vec<_> = args.into_iter().collect();
+    let planning = args.iter().skip(1).any(|arg| arg == "--plan");
     let (text, code) = match run(args) {
         Printed::Help(markdown) => (markdown, 0),
+        Printed::Answer(Answer::Plan { plan }) => (plan, 0),
+        Printed::Answer(error @ Answer::Refused { .. }) if planning => {
+            let _ = write!(io::stderr().lock(), "{}", json(&error));
+            return ExitCode::from(error.exit_code().get());
+        }
         Printed::Answer(answer) => (json(&answer), answer.exit_code().get()),
     };
     // A reader that closed early (a broken pipe) is a quiet end.
@@ -407,10 +428,14 @@ fn run(args: impl IntoIterator<Item = OsString>) -> Printed {
             }
         }
         Command::Inventory(InventoryCommand::Check { dir }) => Request::InventoryCheck { dir },
-        Command::Parity { dir } => Request::Parity { dir },
+        Command::Parity { dir, plan: true } => Request::ParityPlan { dir },
+        Command::Parity { dir, .. } => Request::Parity { dir },
         Command::Coverage { dir } => Request::Coverage { dir },
         Command::Report { dir, out } => Request::Report { dir, out },
-        Command::Next { dir, all } => Request::Next { dir, all: all.all },
+        Command::Next {
+            dir, plan: true, ..
+        } => Request::NextPlan { dir },
+        Command::Next { dir, all, .. } => Request::Next { dir, all: all.all },
     };
     Printed::Answer(transport(request))
 }
