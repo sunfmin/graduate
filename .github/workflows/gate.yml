@@ -9,7 +9,7 @@ env:
   HOMEBREW_NO_INSTALL_FROM_API: "1"
 jobs:
   gate:
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       # Slimfit needs the full history and origin/HEAD to find the merge base.
       - uses: actions/checkout@v4
