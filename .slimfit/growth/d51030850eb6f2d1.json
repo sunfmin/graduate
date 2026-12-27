@@ -1,0 +1,10 @@
+{
+  "tree": "7ba5338a1d05dbf4f053f135e184a95299240ca2+d1fba762150c532c",
+  "lines": 150,
+  "serves": "the owner's request of 2026-12-27 to retire factorium: every tool that filed factorium tasks prints a ringmaster plan",
+  "considered": "reusing next::tasks, account, parity::read, Parity::entries and Side::key for both plans (done), TaskKind's existing name table in place of a second list (done), and the factorium lookup of one issue at a time (deleted: gh lists a repository's issues in one call)",
+  "reviewer": "claude-code:a528a563fb314ba16:claude-opus-5-6",
+  "author": "codex:ringmaster-17:gpt-6.3-astra",
+  "cut": "delete the old-tracker fallback in ask and parity::state; replace ask's widening loop with one call at one large limit and drop wanted; in plan.rs use the name TaskKind already serializes to in place of a four-arm match, if core has it",
+  "answer": "made all three: the fallback, parity::state and its test are gone; ask makes one gh issue list with a limit of 10000, tried on a repository of 1383 issues, and refuses when a full list could hide an issue; gaps takes the kind's name from its existing table. Net growth fell from 180 to 150 lines, the rest being the two plans"
+}

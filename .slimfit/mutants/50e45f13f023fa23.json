@@ -1,0 +1,70 @@
+{
+  "tree": "7ba5338a1d05dbf4f053f135e184a95299240ca2+d1fba762150c532c",
+  "picker": "claude-code:a882480828057e442:claude-opus-5-6",
+  "author": "codex:ringmaster-17:gpt-6.3-astra",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/graduate-service/src/parity.rs:83:40: replace && with || in read",
+        "why": "The new limit rule needs both halves; with ||, a listed issue in a full list, or an absent one in a short list, would refuse the run.",
+        "outcome": "killed",
+        "first_outcome": "killed",
+        "killed_by": [
+          "graduate::binary::parity_at_the_issue_limit_knows_listed_issues_but_cannot_prove_an_absence",
+          "graduate::binary::parity_plan_groups_open_items_by_issue_and_skips_closed_or_missing_issues"
+        ]
+      },
+      {
+        "name": "crates/graduate-service/src/parity.rs:83:56: replace >= with < in read",
+        "why": "Decides when absence is provable: inverted, a full list passes an unseen issue as missing and a short list refuses; only the new limit test reaches a full list.",
+        "outcome": "killed",
+        "first_outcome": "killed",
+        "killed_by": [
+          "graduate::binary::parity_at_the_issue_limit_knows_listed_issues_but_cannot_prove_an_absence",
+          "graduate::binary::parity_plan_groups_open_items_by_issue_and_skips_closed_or_missing_issues"
+        ]
+      },
+      {
+        "name": "crates/graduate-core/src/parity.rs:274:9: replace Issue::repo -> Option<&str> with None",
+        "why": "Drops --repo and asks the product's own repository; the main fixture's tracker answers with or without --repo, so only the two-repository and plan-text tests can notice.",
+        "outcome": "killed",
+        "first_outcome": "killed",
+        "killed_by": [
+          "graduate::binary::parity_plan_groups_open_items_by_issue_and_skips_closed_or_missing_issues",
+          "graduate::binary::parity_resolves_the_same_number_in_different_repositories_and_reads_old_references"
+        ]
+      },
+      {
+        "name": "crates/graduate-core/src/parity.rs:253:64: replace && with || in Issue::parse",
+        "why": "The leading-dash owner guard has no test row of its own; only the rows with an empty or slashed part can notice this operator.",
+        "outcome": "killed",
+        "first_outcome": "killed",
+        "killed_by": [
+          "graduate-core::parity::tests::a_map_finds_the_one_thing_it_leaves_unaccounted_for"
+        ]
+      },
+      {
+        "name": "crates/graduate/src/lib.rs:368:60: replace match guard planning with true in main",
+        "why": "Would send every refusal to stderr, plan or not; the new pipe tests cover only --plan, so this rests on tests reading ordinary refusals from stdout.",
+        "outcome": "killed",
+        "first_outcome": "killed",
+        "killed_by": [
+          "graduate::binary::an_unknown_argument_is_refused_with_its_fix_and_exits_2",
+          "graduate::binary::coverage_of_a_ledger_that_does_not_read_is_refused_and_exits_4",
+          "graduate::binary::coverage_outside_a_git_checkout_is_refused_and_exits_4",
+          "graduate::binary::init_of_a_commit_the_demo_lacks_is_refused_and_writes_nothing",
+          "graduate::binary::init_of_a_short_commit_is_refused_with_its_fix",
+          "graduate::binary::init_without_a_demo_or_a_pin_is_refused_with_its_fix",
+          "graduate::binary::inventory_check_of_a_product_not_initialised_is_refused_with_its_fix_and_an_unreadable_config_is_an_io_fault",
+          "graduate::binary::parity_at_the_issue_limit_knows_listed_issues_but_cannot_prove_an_absence"
+        ]
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/graduate-core/src/parity.rs:908: the_tracker_answers_a_status_or_no_issue_and_nothing_else_is_a_state"
+    ]
+  },
+  "added_lines": 218
+}
