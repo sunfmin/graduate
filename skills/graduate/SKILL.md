@@ -1,6 +1,6 @@
 ---
 name: graduate
-description: "Use when a demo (a prototype someone built to show an idea) is being taken to a production product, to pin the demo, inventory what it does with evidence, and account for each item in the product: taken over, dropped by a decision, or owed by an issue."
+description: "Use when a demo is being taken to production: pin it, list what it does with evidence, account for each item in the product."
 ---
 
 # graduate

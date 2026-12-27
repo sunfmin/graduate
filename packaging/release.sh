@@ -178,6 +178,10 @@ vet() {
         case "$DESC" in *.) rule "ends with a period" ;; esac
     fi
     if [ -f "$SKILL" ]; then
+        if [ "${#WHEN}" -gt 150 ]; then
+            echo "release: $SKILL's description is ${#WHEN} characters. Shorten it to 150 or fewer." >&2
+            broken=yes
+        fi
         case "$WHEN" in
         "Use when"*) ;;
         *)
