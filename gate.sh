@@ -37,7 +37,7 @@ require_version() {
 
 # Check Linux and Windows, then the universal macOS binary and formula.
 packaging/release.sh check >/dev/null
-require_version sendoff 0.1.0
+require_version sendoff 0.1.2
 sendoff check
 
 # The documents: each registered under its kind, within its budget, and what
