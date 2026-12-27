@@ -16,4 +16,4 @@ An agent that works with the tool is sent to its help by [the skill](skills/grad
 
 ## Develop
 
-`./gate.sh` is the definition of "may land": the same for a person and for factorium. How the tool is built is `agent-cli --help`.
+The director uses `ringmaster` in one directory on one branch, runs `./gate.sh` once and lands a pull request. Track unfinished work in GitHub issues. See `agent-cli --help` for how the tool is built.

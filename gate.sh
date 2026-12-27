@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# agent-cli skeleton 24, 979bb3c732f96cea: agent-cli upgrade rewrites this file while the hash matches the rest of it; delete this line to keep your edits.
+# Adapted from agent-cli skeleton 24.
 # The definition of "may land": the same wherever it runs.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -41,7 +41,7 @@ docfit check
 # truefit.toml's `[contract] standins` adds, declared and answering its
 # cases; each promise a decision makes checked by its test. A tool with
 # neither passes. The real programs, the models and the simulations are none
-# of it: `truefit next --all` names what they owe, at idle. A truefit older
+# of it. `truefit next --all` names what they owe. A truefit older
 # than 0.1.44, the first with `check`, is refused here naming the
 # upgrade, never run in an older step's place.
 truefit_said=$(truefit --version 2>&1) || truefit_said="no truefit: $truefit_said"
@@ -52,18 +52,12 @@ if [ "$(printf '%s\n' 0.1.44 "$truefit_has" | sort -t. -k1,1n -k2,2n -k3,3n | se
 fi
 truefit check
 
-# Each model truefit.toml declares, and the traces that back it, checked
-# here where no promotion stage checks them: no factorium.toml, or one whose
-# `[gate] slow` names no script (`agent-cli help gate`). Both are read as it
-# runs; the record it rewrites is regenerated.
-if grep -q '^[[:space:]]*\[\[model\]\]' truefit.toml &&
-    ! grep -q '^[[:space:]]*slow[[:space:]]*=.*\.sh' factorium.toml 2>/dev/null; then
+# Check each declared model and its traces (`agent-cli help gate`).
+if grep -q '^[[:space:]]*\[\[model\]\]' truefit.toml; then
     truefit model >/dev/null
 fi
 
-# The tests, the real binary's among them, run by slimfit in place of
-# `cargo nextest run`: it holds the change to its baseline (`slimfit help
-# factorium`).
+# Run the tests, including the real binary's, against slimfit's baseline.
 slimfit check
 
 # The doctests, which nextest does not run.
