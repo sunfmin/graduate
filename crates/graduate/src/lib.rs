@@ -108,7 +108,7 @@ enum Command {
     Inventory(InventoryCommand),
     /// Checks that every demo item, surface item and catalog entry has exactly one place in the parity map, and answers every finding with its fix.
     ///
-    /// Run it after `graduate inventory check` and after each change to `{const:PARITY}` or the product. In `--dir` it reads `{const:CONFIG}`, `{const:INVENTORY}` and `{const:PARITY}` ([the files](help:formats)). It reads the product's **surface** from the commands in `[surface]` (`server` for OpenAPI and `app` for the app's inventory) and the directories under `{const:FLOWS}/`. It looks for each `adr:` file and checks each `later:` issue with `{const:TRACKER} issue list --state all --json number,state`. It writes nothing.
+    /// Run it after `graduate inventory check` and after each change to `{const:PARITY}` or the product. In `--dir` it reads `{const:CONFIG}`, `{const:INVENTORY}` and `{const:PARITY}` ([the files](help:formats)). It reads the product's **surface** from the commands in `[surface]` (`server` for OpenAPI and `app` for the app's inventory) and the directories under `{const:FLOWS}/`. It looks for each `adr:` file and checks `later:` issues with `{const:TRACKER} issue list --state all --json number,state --limit {const:ISSUE_LIMIT}` once per repository. It writes nothing.
     ///
     /// The surface's names, each one a `to:` may name ([the model](help:model)):
     ///
@@ -141,7 +141,7 @@ enum Command {
     ///
     /// ## What trips you up
     ///
-    /// - Write `later: owner/repo#number`. graduate passes `--repo owner/repo` and raises `--limit` as needed to find older issues. It checks older `checkout#number` references in the product's own repository. A closed issue gives `closed_later`, an absent one `no_issue`. A failed command or unreadable list refuses the run with `tracker_unreachable`.
+    /// - Write `later: owner/repo#number`. graduate passes `--repo owner/repo` and checks older `checkout#number` references in the product's own repository. A closed issue gives `closed_later`, an absent one `no_issue`. A failed command, an unreadable list or a referenced issue missing from a list at its limit refuses the run with `tracker_unreachable`.
     /// - `{const:TRACKER_VAR}` can name a stand-in for `{const:TRACKER}`. This one answers issue 1 open, issue 7 closed and all others missing.
     ///
     ///   ```sh
@@ -341,6 +341,7 @@ fn help() -> Help {
         .constant("CHECKOUTS", config::CHECKOUTS)
         .constant("FLOWS", surface::FLOWS)
         .constant("TRACKER", parity::TRACKER)
+        .constant("ISSUE_LIMIT", parity::ISSUE_LIMIT)
         .constant("TRACKER_VAR", parity::TRACKER_VAR)
         .constant("FOUND", Exit::FOUND.get())
         .constant("REPLAY", coverage::REPLAY)

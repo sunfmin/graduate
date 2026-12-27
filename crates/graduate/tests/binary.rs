@@ -546,7 +546,7 @@ fn parity_product(name: &str) -> (Scratch, std::path::PathBuf) {
         &tracker,
         r#"[ -f graduate/parity.yaml ] || exit 1
 case "$*" in
-    "issue list --state all --json number,state --limit 100"|"issue list --state all --json number,state --limit 100 --repo team/product") echo '[{"number":1,"state":"OPEN"}]' ;;
+    "issue list --state all --json number,state --limit 10000"|"issue list --state all --json number,state --limit 10000 --repo team/product") echo '[{"number":1,"state":"OPEN"}]' ;;
     *) exit 1 ;;
 esac"#,
     );
@@ -619,27 +619,6 @@ fn parity_of_a_whole_map_exits_0_and_finds_a_closed_later_and_a_stale_to_exiting
 }
 
 #[test]
-fn parity_finds_an_older_issue_beyond_the_first_page() {
-    let (product, tracker) = parity_product("parity-pages");
-    let page: Vec<_> = (2..=101)
-        .map(|n| serde_json::json!({"number": n, "state": "OPEN"}))
-        .collect();
-    let page = serde_json::to_string(&page).unwrap();
-    script(
-        &tracker,
-        &format!(
-            r#"case "$8" in
-    100) echo '{page}' ;;
-    200) echo '[{{"number":1,"state":"OPEN"}}]' ;;
-    *) exit 1 ;;
-esac"#
-        ),
-    );
-    let (answer, code) = run(parity(&product, &tracker));
-    assert_eq!(code, 0, "{answer}");
-}
-
-#[test]
 fn parity_resolves_the_same_number_in_different_repositories_and_reads_old_references() {
     let (product, tracker) = parity_product("parity-repos");
     let map = product.join("graduate/parity.yaml");
@@ -669,8 +648,28 @@ esac"#,
     );
 
     std::fs::write(&map, text.replace("team/product#1", "product#1")).unwrap();
-    script(&tracker, r#"echo '{"status":"working"}'"#);
+    script(&tracker, r#"echo '[{"number":1,"state":"OPEN"}]'"#);
     assert_eq!(run(parity(&product, &tracker)).1, 0);
+    script(&tracker, r#"echo '{"status":"working"}'"#);
+    assert_eq!(run(parity(&product, &tracker)).1, 2);
+}
+
+#[test]
+fn parity_at_the_issue_limit_knows_listed_issues_but_cannot_prove_an_absence() {
+    let (product, tracker) = parity_product("parity-limit");
+    let map = product.join("graduate/parity.yaml");
+    let entries = std::fs::read_to_string(&map).unwrap().replace("team/", "");
+    std::fs::write(&map, entries.replace("product#1", "product#2")).unwrap();
+    let list = (2..=graduate_core::parity::ISSUE_LIMIT + 1)
+        .map(|n| format!(r#"{{"number":{n},"state":"OPEN"}}"#))
+        .collect::<Vec<_>>()
+        .join(",");
+    script(&tracker, &format!("echo '[{list}]'"));
+    assert_eq!(run(parity(&product, &tracker)).1, 0);
+    std::fs::write(map, entries).unwrap();
+    let (answer, code) = run(parity(&product, &tracker));
+    assert_eq!(code, 2, "{answer}");
+    assert_eq!(answer["faults"][0]["code"], "tracker_unreachable");
 }
 
 #[test]
@@ -1211,7 +1210,7 @@ fn version_and_help_say_the_release_the_tracker_and_the_docfit_ignore() {
     let parity = said(&["parity", "--help"]);
     for said in [
         "GRADUATE_TRACKER",
-        "gh issue list --state all --json number,state",
+        "gh issue list --state all --json number,state --limit 10000",
         "--repo",
         r#"{"number": 7, "state": "CLOSED"}"#,
         r#"{"number": 1, "state": "OPEN"}"#,

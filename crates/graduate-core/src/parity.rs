@@ -19,6 +19,8 @@ use crate::{
 pub const TRACKER_VAR: &str = "GRADUATE_TRACKER";
 /// The program that lists `later:` issues when `TRACKER_VAR` is unset.
 pub const TRACKER: &str = "gh";
+/// How many issues the GitHub CLI may fetch across pages in one call.
+pub const ISSUE_LIMIT: usize = 10_000;
 /// What `graduate parity` finds unaccounted for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, agent_help::Help)]
 #[serde(rename_all = "snake_case")]
@@ -305,26 +307,6 @@ pub fn issue_list(stdout: &str) -> Option<BTreeMap<u64, State>> {
         }
     }
     Some(states)
-}
-
-/// A single issue recorded by the old tracker, including a `no_issue` refusal.
-pub fn state(stdout: &str) -> Option<State> {
-    let top = json(stdout).ok()?;
-    if let Some(status) = top["status"].as_str() {
-        return Some(if status == "closed" {
-            State::Closed
-        } else {
-            State::Open
-        });
-    }
-    let faults = top["faults"].as_vec()?;
-    if faults
-        .iter()
-        .any(|f| f["code"].as_str() == Some("no_issue"))
-    {
-        return Some(State::Missing);
-    }
-    None
 }
 
 /// What the effect crate read of the product and the tracker for `check`.
@@ -945,25 +927,5 @@ mod tests {
     fn the_empty_map_init_writes_reads() {
         let text = crate::init::EMPTY[1].1;
         assert_eq!(Parity::read(text), Ok(Parity::default()));
-    }
-
-    #[test]
-    fn the_tracker_answers_a_status_or_no_issue_and_nothing_else_is_a_state() {
-        assert_eq!(
-            state(r#"{"status": "closed", "number": 3}"#),
-            Some(State::Closed)
-        );
-        assert_eq!(state(r#"{"status": "working"}"#), Some(State::Open));
-        let refused =
-            r#"{"error": "no", "faults": [{"code": "no_issue", "message": "", "fix": ""}]}"#;
-        assert_eq!(state(refused), Some(State::Missing));
-        for text in [
-            "",
-            "not json {",
-            r#"{"faults": [{"code": "db_locked"}]}"#,
-            "[1]",
-        ] {
-            assert_eq!(state(text), None, "{text}");
-        }
     }
 }

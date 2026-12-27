@@ -14,7 +14,7 @@ use graduate_core::{
     Answer, Fault, Refusal,
     config::{self, Config},
     inventory::Inventory,
-    parity::{self, Against, Issue, Parity, Seen, State},
+    parity::{self, Against, ISSUE_LIMIT, Parity, Seen, State},
     surface::{FLOWS, Surface},
 };
 
@@ -76,10 +76,20 @@ pub(crate) fn read(dir: &Path) -> Result<Read, Fault> {
     for issue in &issues {
         repos.entry(issue.repo()).or_default().push(issue);
     }
-    for (repo, wanted) in repos {
-        let states = ask(dir, repo, &wanted)?;
-        for issue in wanted {
+    for (repo, references) in repos {
+        let states = ask(dir, repo)?;
+        for issue in references {
             let state = states.get(&issue.number).copied().unwrap_or(State::Missing);
+            if state == State::Missing && states.len() >= ISSUE_LIMIT {
+                return Err(Fault {
+                    code: Refusal::TrackerUnreachable,
+                    message: format!("{issue} may be beyond the first {ISSUE_LIMIT} issues"),
+                    fix: format!(
+                        "check {issue} on GitHub and set {} to a program that lists the referenced issues",
+                        parity::TRACKER_VAR
+                    ),
+                });
+            }
             seen.issues.insert(issue.clone(), state);
         }
     }
@@ -158,9 +168,8 @@ fn run(dir: &Path, key: &str, line: &str) -> Result<String, Fault> {
         .map_err(|_| unreadable(key, line, "it printed what is not UTF-8"))
 }
 
-/// List once per repository. A full page can hide older issues, so widen
-/// the list until it includes every requested number or reaches the end.
-fn ask(dir: &Path, repo: Option<&str>, wanted: &[&Issue]) -> Result<BTreeMap<u64, State>, Fault> {
+/// List once per repository. The GitHub CLI fetches successive pages.
+fn ask(dir: &Path, repo: Option<&str>) -> Result<BTreeMap<u64, State>, Fault> {
     let tracker = std::env::var_os(parity::TRACKER_VAR)
         .filter(|tracker| !tracker.is_empty())
         .unwrap_or_else(|| OsString::from(parity::TRACKER));
@@ -179,41 +188,21 @@ fn ask(dir: &Path, repo: Option<&str>, wanted: &[&Issue]) -> Result<BTreeMap<u64
             parity::TRACKER_VAR
         ),
     };
-    let mut limit = 100_usize;
-    loop {
-        let mut command = Command::new(&tracker);
-        command
-            .current_dir(dir)
-            .args(["issue", "list", "--state", "all", "--json", "number,state"])
-            .arg("--limit")
-            .arg(limit.to_string());
-        if let Some(repo) = repo {
-            command.args(["--repo", repo]);
-        }
-        let output = command.output().map_err(|e| unreachable(e.to_string()))?;
-        if !output.status.success() {
-            return Err(unreachable(said(&output)));
-        }
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        let Some(states) = parity::issue_list(&stdout) else {
-            if repo.is_none()
-                && let [issue] = wanted
-                && let Some(state) = parity::state(&stdout)
-            {
-                return Ok(BTreeMap::from([(issue.number, state)]));
-            }
-            return Err(unreachable(format!(
-                "invalid issue list: {}",
-                said(&output)
-            )));
-        };
-        if states.len() < limit || wanted.iter().all(|i| states.contains_key(&i.number)) {
-            return Ok(states);
-        }
-        limit = limit
-            .checked_mul(2)
-            .ok_or_else(|| unreachable("issue list too long".into()))?;
+    let mut command = Command::new(&tracker);
+    command
+        .current_dir(dir)
+        .args(["issue", "list", "--state", "all", "--json", "number,state"])
+        .arg("--limit")
+        .arg(ISSUE_LIMIT.to_string());
+    if let Some(repo) = repo {
+        command.args(["--repo", repo]);
     }
+    let output = command.output().map_err(|e| unreachable(e.to_string()))?;
+    if !output.status.success() {
+        return Err(unreachable(said(&output)));
+    }
+    parity::issue_list(&String::from_utf8_lossy(&output.stdout))
+        .ok_or_else(|| unreachable(format!("invalid issue list: {}", said(&output))))
 }
 
 /// What a command said: its stderr, else its stdout, cut to a line's length.

@@ -2,9 +2,11 @@
 
 use std::collections::BTreeMap;
 
+use agent_help::Table;
+
 use crate::{
     config::{CONFIG, PARITY},
-    next::{Task, TaskKind},
+    next::Task,
     parity::{Issue, Parity, Seen, State, TRACKER},
     surface::FLOWS,
 };
@@ -23,12 +25,7 @@ fn header(index: usize, kind: &str, files: &str) -> String {
 pub fn gaps(tasks: &[Task]) -> String {
     let mut plan = String::new();
     for (index, task) in tasks.iter().enumerate() {
-        let kind = match task.kind {
-            TaskKind::Uncovered => "uncovered",
-            TaskKind::Unplaced => "unplaced",
-            TaskKind::Declared => "declared",
-            TaskKind::ClosedLater => "closed-later",
-        };
+        let kind = task.kind.entry().name.replace('_', "-");
         // A flow directory can contain a comma, the files header's separator.
         let files = task
             .files
@@ -42,7 +39,7 @@ pub fn gaps(tasks: &[Task]) -> String {
             })
             .collect::<Vec<_>>()
             .join(", ");
-        plan.push_str(&header(index, kind, &files));
+        plan.push_str(&header(index, &kind, &files));
         plan.push_str(&format!(
             "Read `graduate help formats`, `{CONFIG}` and {files} first.\nYour task is to {}.\n",
             line(&task.summary)
@@ -97,7 +94,7 @@ mod tests {
     #[test]
     fn a_path_or_finding_cannot_add_files_headers_or_tasks() {
         let plan = gaps(&[Task {
-            kind: TaskKind::Declared,
+            kind: crate::next::TaskKind::Declared,
             summary: "walk a flow".into(),
             files: vec!["qa/flows/a,b\nengine: other/".into()],
             evidence: vec!["a finding\r\n=== unexpected".into()],
