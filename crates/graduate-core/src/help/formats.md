@@ -24,7 +24,7 @@ inert = ["docs/**"]
 
 ## `{const:INVENTORY}`
 
-The demo's items. Each has its `id`, `<kind>/<name>`, what it does in a sentence, and its evidence: a file of the demo, or lines of it as `<file>:<line>` or `<file>:<from>-<to>`, or `trot: <path>`, a file of the product's trot-cli ledger, its path from the product's top under `{const:FLOWS}/`.
+The demo's items. Each has its `id`, `<kind>/<name>`, what it does in a sentence, and its evidence: a file of the demo, or lines of it as `<file>:<line>` or `<file>:<from>-<to>`, or `trot: <path>`, a file in the product's flow ledger, its path from the product's top under `{const:FLOWS}/`.
 
 ```yaml
 items:

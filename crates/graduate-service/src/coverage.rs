@@ -53,9 +53,7 @@ pub(crate) fn checked(
         let mut replay = Replay::read(&record).map_err(|why| Fault {
             code: Refusal::BadLedger,
             message: format!("the trot flow {FLOWS}/{flow}/: {why}"),
-            fix: format!(
-                "remove {FLOWS}/{flow}/{REPLAY}, commit, and run `trot-cli replay --flow {flow}`, which writes it afresh"
-            ),
+            fix: coverage::replay_step(flow),
         })?;
         replay.since = git::changed_since(dir, &replay.commit, &seen.head);
         seen.replays.insert(flow.to_owned(), replay);

@@ -62,7 +62,7 @@ pub enum Flaw {
     NoFile,
     /// Cited lines are not within the file, or do not read as `<line>` or `<from>-<to>`.
     BadLine,
-    /// A `trot:` evidence names no file of the product's trot-cli ledger.
+    /// A `trot:` citation names no file in the product's flow ledger.
     NoTrot,
     /// A file of the demo is neither cited nor ignored.
     Uncovered,
@@ -96,7 +96,7 @@ pub enum Evidence {
     Lines { path: String, span: Span },
     /// A file of the demo cited by lines that do not read: `spec` as given.
     BadLines { path: String, spec: String },
-    /// A file of the product's trot-cli ledger, its path from the product's top.
+    /// A file in the product's flow ledger, its path from the product's top.
     Trot(String),
 }
 
@@ -508,7 +508,7 @@ fn check_evidence(
             Flaw::NoTrot,
             id,
             Some(path),
-            format!("{id} cites trot: {path}, no file of the product's trot-cli ledger"),
+            format!("{id} cites trot: {path}, no file in the product's flow ledger"),
             "cite a file the product has under qa/flows/, its path from the product's top",
         ));
     }

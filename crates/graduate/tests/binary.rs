@@ -747,8 +747,7 @@ fn coverage_product(name: &str) -> (Scratch, String, std::path::PathBuf) {
     (product, commit, ledger)
 }
 
-/// The replay record `trot-cli help ledger` (0.1.5) shows, as it prints it:
-/// verdict `red`, its finding `cart-total` failed.
+/// A trot-cli 0.1.5 replay with verdict `red` and failed finding `cart-total`.
 const REPLAY: &str = include_str!("../../graduate-core/testdata/trot-cli-replay.json");
 
 /// Writes a green replay of the trot flow at `ledger` on `commit`.
@@ -829,6 +828,9 @@ fn coverage_of_a_ledger_that_does_not_read_is_refused_and_exits_4() {
         (serde_json::json!("bad_ledger"), 4),
         "{answer}"
     );
+    let fix = answer["faults"][0]["fix"].as_str().unwrap();
+    assert!(fix.contains("qa/flows/swap-meal/replay.json"), "{fix}");
+    assert!(fix.contains("graduate coverage --help"), "{fix}");
 }
 
 #[test]
@@ -936,6 +938,11 @@ fn next_plan_carries_every_json_task_in_order_with_unique_plain_names() {
     assert_eq!(code, 0, "{answer}");
     let output = plan(&["next"], &product, &tracker);
     assert_eq!(output, plan(&["next", "--all"], &product, &tracker));
+    assert!(output.contains("replay `swap-meal`"), "{output}");
+    assert!(
+        output.contains("qa/flows/swap-meal/replay.json"),
+        "{output}"
+    );
     let tasks = answer["tasks"].as_array().unwrap();
     let blocks: Vec<_> = output
         .strip_prefix("=== ")

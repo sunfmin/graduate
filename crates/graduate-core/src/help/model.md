@@ -12,9 +12,9 @@ An **item** is one thing a side does, named `<kind>/<name>`. Its **kind** is one
 
 {table:kind}
 
-The demo's items are its **inventory**, `{const:INVENTORY}`. An agent writes it, reading the demo at its commit, and gives each item its **evidence**: the files, or lines of them, that show the item, or a file of the product's trot-cli ledger that walks it. `graduate inventory check` checks that each cited file exists at the commit and each cited line within it.
+The demo's items are its **inventory**, `{const:INVENTORY}`. An agent writes it, reading the demo at its commit, and gives each item its **evidence**: the files, or lines of them, that show the item, or a file in the product's flow ledger that shows the item. `graduate inventory check` checks that each cited file exists at the commit and each cited line within it.
 
-The product's items are its **surface**. graduate reads it, never an agent: its endpoints from the server's own `help openapi`, its screens from the app's `agent-xcode inventory`, its flows from trot-cli's ledger, `{const:FLOWS}/`: each is a **trot flow**, recorded and replayed with trot-cli (`trot-cli --help`).
+The product's items are its **surface**. graduate reads it, never an agent: its endpoints from the server's own `help openapi`, its screens from the app's `agent-xcode inventory`, its flows from the product's flow ledger, `{const:FLOWS}/`. Each **trot flow** is a flow test. See `graduate coverage --help` for the format of its replay.
 
 ## Every item has one place
 

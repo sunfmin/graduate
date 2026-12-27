@@ -162,7 +162,7 @@ enum Command {
     },
     /// Answers which demo flows and screens the product's `to:` is verified for, and what each declared one lacks.
     ///
-    /// Run it once `graduate parity` finds nothing, and again after each `trot-cli replay` or build of the app. It reads, in `--dir`, `{const:CONFIG}` and `{const:PARITY}` ([the files](help:formats)); the app's inventory, by the command `[surface]` names, as `graduate parity` does; the product's commit, with `git`; and, for each trot flow a demo flow's `to:` names as `flow/<name>`, its last replay, `{const:FLOWS}/<name>/{const:REPLAY}`, as `trot-cli replay` writes it (`trot-cli help ledger`). It writes nothing.
+    /// Run it once `graduate parity` finds nothing, and again after each flow test or app build. In `--dir` it reads `{const:CONFIG}` and `{const:PARITY}` ([the files](help:formats)), the app's inventory through `[surface]`, and the product's commit through `git`. For each trot flow a demo flow's `to:` names as `flow/<name>`, commit the product test's last replay in `{const:FLOWS}/<name>/{const:REPLAY}` in the format below. Graduate reads this file and writes nothing.
     ///
     /// Each demo item under `demo:` whose kind is `flow` or `screen` and whose place is `to:` is one of two ([the model](help:model)):
     ///
@@ -174,7 +174,7 @@ enum Command {
     /// ## What it answers
     ///
     /// ```json
-    /// {"commit": "9f84ebdc82bb8e4c08e36a6cd2c4c767d6d125e6", "verified": 1, "declared": 1, "items": [{"item": "screen/meal-plan", "state": "verified", "lacks": []}, {"item": "flow/swap-meal", "state": "declared", "lacks": [{"code": "red", "name": "flow/swap-meal", "message": "flow/swap-meal's last replay was red, failing swap-said", "fix": "make the product pass it, then run `trot-cli replay --flow swap-meal` on the product as it is now, and commit {const:FLOWS}/swap-meal/{const:REPLAY}"}]}]}
+    /// {"commit": "9f84ebdc82bb8e4c08e36a6cd2c4c767d6d125e6", "verified": 1, "declared": 1, "items": [{"item": "screen/meal-plan", "state": "verified", "lacks": []}, {"item": "flow/swap-meal", "state": "declared", "lacks": [{"code": "red", "name": "flow/swap-meal", "message": "flow/swap-meal's last replay was red, failing swap-said", "fix": "make the product pass it, then replay `swap-meal` on the current product with its flow tests and save the result in {const:FLOWS}/swap-meal/{const:REPLAY} (`graduate coverage --help`)"}]}]}
     /// ```
     ///
     /// - `commit`: the product's commit it held the replays to.
@@ -253,7 +253,7 @@ enum Command {
     /// ## What it answers
     ///
     /// ```json
-    /// {"by": "graduate 0.1.0", "tasks": [{"kind": "declared", "summary": "record the trot flow that walks flow/swap and replay it green on the product", "files": ["{const:FLOWS}/swap-meal/"], "evidence": ["flow/swap-meal has no replay recorded"], "steps": "explore it where it has no script yet (`trot-cli explore --help`), then run `trot-cli replay --flow swap-meal` on the product as it is now, and commit {const:FLOWS}/swap-meal/{const:REPLAY}; then run `graduate coverage` and commit", "accept": "`graduate coverage` answers flow/swap verified"}], "counts": {"uncovered": 0, "unplaced": 0, "declared": 1, "closed-later": 0}, "next": "do each task by its steps, then check its accept and commit"}
+    /// {"by": "graduate 0.1.0", "tasks": [{"kind": "declared", "summary": "record the trot flow that walks flow/swap and replay it green on the product", "files": ["{const:FLOWS}/swap-meal/"], "evidence": ["flow/swap-meal has no replay recorded"], "steps": "add the flow test if missing, then replay `swap-meal` on the current product with its flow tests and save the result in {const:FLOWS}/swap-meal/{const:REPLAY} (`graduate coverage --help`); then run `graduate coverage` and commit", "accept": "`graduate coverage` answers flow/swap verified"}], "counts": {"uncovered": 0, "unplaced": 0, "declared": 1, "closed-later": 0}, "next": "do each task by its steps, then check its accept and commit"}
     /// ```
     ///
     /// - `by`: the graduate that answered.
@@ -291,7 +291,7 @@ enum InventoryCommand {
     ///
     /// Run it after `graduate init`, and again after each change to `{const:INVENTORY}` or `{const:IGNORE}` ([the files](help:formats)), until it finds nothing. It reads, in `--dir`, `{const:CONFIG}`, those two files, the demo's checkout under `{const:CHECKOUTS}/<commit>/` (with `git`, at the commit pinned, never its working files), and each `trot:` file under the product's `{const:FLOWS}/`; it writes nothing.
     ///
-    /// It checks that each item has an id of its own, `<kind>/<name>` with a kind of [the model](help:model), and at least one evidence; that each cited file is in the demo at its commit, and cited lines are within it; that each `trot:` names a file of the product's trot-cli ledger; that each ignore glob says why and matches some file; and that every file of the demo is cited (whole or by lines) or matched by an ignore glob.
+    /// It checks that each item has an id of its own, `<kind>/<name>` with a kind of [the model](help:model), and at least one evidence; that each cited file is in the demo at its commit, and cited lines are within it; that each `trot:` names a file in the product's flow ledger; that each ignore glob says why and matches some file; and that every file of the demo is cited (whole or by lines) or matched by an ignore glob.
     ///
     /// ## What it answers
     ///
@@ -312,7 +312,7 @@ enum InventoryCommand {
     ///
     /// - Evidence is a path from the demo's top: `<file>`, `<file>:<line>` or `<file>:<from>-<to>`, lines counted from 1; a directory is not a file.
     /// - `*` matches within one directory and `**` across them: `docs/*` misses `docs/a/b.md`.
-    /// - `trot: <path>` is a path from the product's top, under `{const:FLOWS}/`: a file of trot-cli's ledger.
+    /// - `trot: <path>` is a path from the product's top, under `{const:FLOWS}/`, to a file in the flow ledger.
     /// - A file both cited and ignored counts as covered; the glob still counts as matching.
     #[command(next_help_heading = "Run by the agent", verbatim_doc_comment)]
     Check {

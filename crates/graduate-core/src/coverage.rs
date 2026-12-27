@@ -71,8 +71,8 @@ pub struct Covered {
     pub lacks: Vec<Missing>,
 }
 
-/// A trot flow's last replay, as `trot-cli replay` records it: the product's
-/// commit it ran on, its verdict, and the id of each finding it saw fail.
+/// A trot flow's last replay records the product commit it ran on, its
+/// verdict, and the id of each finding it saw fail.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Replay {
     pub commit: String,
@@ -84,10 +84,8 @@ pub struct Replay {
 }
 
 impl Replay {
-    /// Reads a flow's `replay.json` (`trot-cli help ledger`). A finding the
-    /// last replay did not assert keeps the result of an earlier one, on
-    /// that one's commit: it is not among `failed`. What does not read so is
-    /// the reason why.
+    /// Reads a flow's `replay.json`. Findings skipped in the last replay
+    /// keep their previous result and commit and stay out of `failed`.
     pub fn read(text: &str) -> Result<Replay, String> {
         let record = json(text).map_err(|why| format!("{REPLAY} does not read: {why}"))?;
         if record["kind"].as_str() != Some("trot-cli.replay")
@@ -209,6 +207,13 @@ pub fn check(parity: &Parity, surface: &Surface, inert: &[String], seen: &Seen) 
     }
 }
 
+/// How to replace an absent, stale, failed or unreadable replay.
+pub fn replay_step(flow: &str) -> String {
+    format!(
+        "replay `{flow}` on the current product with its flow tests and save the result in {FLOWS}/{flow}/{REPLAY} (`graduate coverage --help`)"
+    )
+}
+
 /// What a flow's `to:` lacks: a trot flow, or for each it names, a replay
 /// that is current and green.
 fn flow_lacks(to: &[String], seen: &Seen, inert: &[GlobMatcher]) -> Vec<Missing> {
@@ -219,24 +224,20 @@ fn flow_lacks(to: &[String], seen: &Seen, inert: &[GlobMatcher]) -> Vec<Missing>
             "",
             String::from("its `to:` names no trot flow"),
             &format!(
-                "record a flow that walks it on the product with trot-cli (`trot-cli explore --help`), under {FLOWS}/<name>/, and name it in its `to:` as `flow/<name>`"
+                "add a flow test under {FLOWS}/<name>/ that walks this item on the product and name it in `to:` as `flow/<name>`"
             ),
         )];
     }
     let mut lacks = Vec::new();
     for flow in flows {
         let name = format!("flow/{flow}");
-        let walk = format!(
-            "run `trot-cli replay --flow {flow}` on the product as it is now, and commit {FLOWS}/{flow}/{REPLAY}"
-        );
+        let walk = replay_step(flow);
         let Some(replay) = seen.replays.get(flow) else {
             lacks.push(missing(
                 Lack::Unchecked,
                 &name,
                 format!("{name} has no replay recorded"),
-                &format!(
-                    "explore it where it has no script yet (`trot-cli explore --help`), then {walk}"
-                ),
+                &format!("add the flow test if missing, then {walk}"),
             ));
             continue;
         };
@@ -346,8 +347,7 @@ mod tests {
         surface
     }
 
-    /// The replay record `trot-cli help ledger` (0.1.5) shows, as it prints
-    /// it: verdict `red`, its finding `cart-total` failed.
+    /// A trot-cli 0.1.5 replay with verdict `red` and failed finding `cart-total`.
     const RECORD: &str = include_str!("../testdata/trot-cli-replay.json");
 
     /// `RECORD` on `commit`, with `verdict`; its finding passed where green.
@@ -467,7 +467,8 @@ mod tests {
             assert_eq!(lacks.len(), 1, "{lacks:?}");
             assert_eq!(lacks[0].code, Lack::Red);
             assert!(
-                lacks[0].fix.contains("`trot-cli replay --flow swap-meal`"),
+                lacks[0].fix.contains("replay `swap-meal`")
+                    && lacks[0].fix.contains("qa/flows/swap-meal/replay.json"),
                 "{}",
                 lacks[0].fix
             );

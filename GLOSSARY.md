@@ -21,10 +21,10 @@ What an item is: `screen`, `flow`, `endpoint`, `data`, `rule`, `integration` or 
 _Avoid_: type, category
 
 **evidence**:
-The files of the demo, or lines of them, that show an item, cited in the inventory; or a file of the product's trot-cli ledger that walks it.
+The files of the demo, or lines of them, that show an item, cited in the inventory; or a file in the product's flow ledger that shows the item.
 
 **trot flow**:
-A flow of the product recorded and replayed with trot-cli, under qa/flows/<name>/ of the product: the surface's `flow/<name>`.
+A flow test under `qa/flows/<name>/` in the product, named `flow/<name>` on its surface. Its last replay is recorded in replay.json.
 
 **inventory**:
 The demo's items, each with its evidence, in graduate/inventory/demo.yaml; an agent writes it.

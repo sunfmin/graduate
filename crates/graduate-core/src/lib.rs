@@ -232,7 +232,7 @@ pub enum Refusal {
     SurfaceUnreadable,
     /// `--dir` is no git checkout with a commit: a trot flow's replay is current only against the product's commit.
     NoCommit,
-    /// A trot flow's `replay.json` does not read as trot-cli writes it: the message names the file and where.
+    /// A trot flow's `replay.json` is invalid. The message names the file and the error.
     BadLedger,
     /// The tracker could not be asked the state of a `later:` issue, or answered what does not read: nothing is passed unasked.
     TrackerUnreachable,
