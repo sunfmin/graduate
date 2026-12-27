@@ -104,7 +104,7 @@ fn uncovered(findings: &[inventory::Found]) -> Vec<Task> {
         .map(|(dir, found)| Task {
             kind: TaskKind::Uncovered,
             summary: format!(
-                "inventory the {} demo files of {dir}/ that are neither cited nor ignored",
+                "inventory the uncovered demo files in {dir}/ ({} total)",
                 found.len()
             ),
             files: vec![INVENTORY.to_owned(), IGNORE.to_owned()],
@@ -141,13 +141,13 @@ fn unplaced(findings: &[parity::Found]) -> Vec<Task> {
             };
             Task {
                 kind: TaskKind::Unplaced,
-                summary: format!("give the {} {what} `graduate parity` finds a gap in their place", found.len()),
+                summary: format!("resolve the parity findings for {what} ({} total)", found.len()),
                 files: vec![PARITY.to_owned()],
                 evidence: found.iter().map(|f| format!("{}: {}", f.message, f.fix)).collect(),
                 steps: format!(
-                    "for each finding, do its fix in {PARITY}: `to:` what the product has, `dropped:` (`added:` for a surface item) with `adr:` a decision record, or `later:` an issue; run `graduate parity` and commit"
+                    "fix each finding in {PARITY}. Use `to:` for what the product has, `dropped:` (`added:` for a surface item) with an `adr:` decision record, or `later: owner/repo#number` for an open GitHub issue. Run `graduate parity` and commit"
                 ),
-                accept: format!("`graduate parity` answers no finding about these {what}, but a closed `later:`"),
+                accept: format!("`graduate parity` finds no remaining gaps for these {what} except closed `later:` issues"),
             }
         })
         .collect()
@@ -236,8 +236,8 @@ mod tests {
         assert_eq!(
             summaries,
             [
-                "give the 1 catalog entries `graduate parity` finds a gap in their place",
-                "give the 2 screen items `graduate parity` finds a gap in their place"
+                "resolve the parity findings for catalog entries (1 total)",
+                "resolve the parity findings for screen items (2 total)"
             ]
         );
         let tasks: Vec<_> = unplaced(&found)
@@ -269,8 +269,8 @@ mod tests {
         assert_eq!(
             summaries,
             [
-                "inventory the 1 demo files of ./ that are neither cited nor ignored",
-                "inventory the 2 demo files of ui/ that are neither cited nor ignored"
+                "inventory the uncovered demo files in ./ (1 total)",
+                "inventory the uncovered demo files in ui/ (2 total)"
             ]
         );
     }

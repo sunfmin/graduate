@@ -697,7 +697,13 @@ fn parity_with_a_tracker_that_cannot_answer_is_refused_and_exits_2() {
             .contains("GitHub unavailable"),
         "{answer}"
     );
-    for malformed in ["not JSON", "[{}]", r#"[{"number":1,"state":"OTHER"}]"#] {
+    for malformed in [
+        "not JSON",
+        "[{}]",
+        r#"[{"number":1,"state":"OTHER"}]"#,
+        r#"[{"number":0,"state":"OPEN"}]"#,
+        r#"[{"number":1,"state":"OPEN"},{"number":1,"state":"CLOSED"}]"#,
+    ] {
         script(&tracker, &format!("echo '{malformed}'"));
         let (answer, code) = run(parity(&product, &tracker));
         assert_eq!(code, 2, "{answer}");
@@ -938,6 +944,7 @@ fn next_plan_carries_every_json_task_in_order_with_unique_plain_names() {
     assert_eq!(code, 0, "{answer}");
     let output = plan(&["next"], &product, &tracker);
     assert_eq!(output, plan(&["next", "--all"], &product, &tracker));
+    assert!(output.contains("later: owner/repo#number"), "{output}");
     assert!(output.contains("replay `swap-meal`"), "{output}");
     assert!(
         output.contains("qa/flows/swap-meal/replay.json"),
