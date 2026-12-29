@@ -1,7 +1,7 @@
 # Run ./gate.sh on macOS with the tools from the tap at TAP_REV.
+# Pull requests only: gate.sh already runs on the owner's Mac before each push to main and in sendoff before a release, and hosted macOS runners are scarce.
 name: gate
 on:
-  push:
   pull_request:
 env:
   TAP_REV: "f7d06b6129158adba27f6bd467f1b41d04ad613b"
